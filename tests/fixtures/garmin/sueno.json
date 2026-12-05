@@ -1,0 +1,421 @@
+{
+ "dailySleepDTO": {
+  "id": 1796356140000,
+  "calendarDate": "2026-12-04",
+  "sleepTimeSeconds": 24660,
+  "napTimeSeconds": 0,
+  "sleepWindowConfirmed": true,
+  "sleepWindowConfirmationType": "manually_confirmed",
+  "sleepStartTimestampGMT": 1796356140000,
+  "sleepEndTimestampGMT": 1796383200000,
+  "sleepStartTimestampLocal": 1796345340000,
+  "sleepEndTimestampLocal": 1796372400000,
+  "unmeasurableSleepSeconds": 1080,
+  "deepSleepSeconds": 2220,
+  "lightSleepSeconds": 16920,
+  "remSleepSeconds": 5520,
+  "awakeSleepSeconds": 1320,
+  "deviceRemCapable": true,
+  "retro": false,
+  "sleepFromDevice": true,
+  "averageRespirationValue": 16,
+  "lowestRespirationValue": 11,
+  "highestRespirationValue": 20,
+  "awakeCount": 1,
+  "avgSleepStress": 12,
+  "ageGroup": "ADULT",
+  "avgHeartRate": 53,
+  "sleepScoreFeedback": "POSITIVE_RECOVERING",
+  "sleepScoreInsight": "POSITIVE_EXERCISE",
+  "sleepScorePersonalizedInsight": "MOD_EXERCISE_POS_EXCELLENT_OR_GOOD_SLEEP_MODERATE_CLOSE_BED",
+  "sleepScores": {
+   "totalDuration": {
+    "qualifierKey": "FAIR",
+    "optimalStart": 28800,
+    "optimalEnd": 28800
+   },
+   "stress": {
+    "qualifierKey": "EXCELLENT",
+    "optimalStart": 0,
+    "optimalEnd": 15
+   },
+   "awakeCount": {
+    "qualifierKey": "GOOD",
+    "optimalStart": 0,
+    "optimalEnd": 1
+   },
+   "overall": {
+    "value": 78,
+    "qualifierKey": "FAIR"
+   },
+   "remPercentage": {
+    "value": 22,
+    "qualifierKey": "GOOD",
+    "optimalStart": 21,
+    "optimalEnd": 31,
+    "idealStartInSeconds": 5178.6,
+    "idealEndInSeconds": 7644.6
+   },
+   "restlessness": {
+    "qualifierKey": "GOOD",
+    "optimalStart": 0,
+    "optimalEnd": 5
+   },
+   "lightPercentage": {
+    "value": 69,
+    "qualifierKey": "FAIR",
+    "optimalStart": 30,
+    "optimalEnd": 64,
+    "idealStartInSeconds": 7398,
+    "idealEndInSeconds": 15782.4
+   },
+   "deepPercentage": {
+    "value": 9,
+    "qualifierKey": "FAIR",
+    "optimalStart": 16,
+    "optimalEnd": 33,
+    "idealStartInSeconds": 3945.6,
+    "idealEndInSeconds": 8137.8
+   }
+  },
+  "sleepVersion": 2,
+  "sleepNeed": {
+   "calendarDate": "2026-12-04",
+   "timestampGmt": "2026-12-04T02:20:44",
+   "baseline": 480,
+   "actual": 480,
+   "feedback": "NO_CHANGE_NO_ADJUSTMENTS",
+   "trainingFeedback": "NO_CHANGE",
+   "sleepHistoryAdjustment": "NO_CHANGE",
+   "hrvAdjustment": "NO_CHANGE",
+   "napAdjustment": "NO_CHANGE",
+   "displayedForTheDay": false,
+   "preferredActivityTracker": true
+  },
+  "nextSleepNeed": {
+   "calendarDate": "2026-12-05",
+   "timestampGmt": "2026-12-04T15:04:23",
+   "baseline": 480,
+   "actual": 480,
+   "feedback": "NO_CHANGE_NO_ADJUSTMENTS",
+   "trainingFeedback": "NO_CHANGE",
+   "sleepHistoryAdjustment": "NO_CHANGE",
+   "hrvAdjustment": "NO_CHANGE",
+   "napAdjustment": "NO_CHANGE",
+   "displayedForTheDay": false,
+   "preferredActivityTracker": true
+  }
+ },
+ "sleepMovement": "[571 items omitted, call again with detailed=true]",
+ "remSleepData": true,
+ "sleepLevels": [
+  {
+   "startGMT": "2026-12-04T03:49:00.0",
+   "endGMT": "2026-12-04T03:59:44.0",
+   "activityLevel": 1
+  },
+  {
+   "startGMT": "2026-12-04T03:59:44.0",
+   "endGMT": "2026-12-04T04:07:44.0",
+   "activityLevel": 0
+  },
+  {
+   "startGMT": "2026-12-04T04:07:44.0",
+   "endGMT": "2026-12-04T04:08:44.0",
+   "activityLevel": 3
+  },
+  {
+   "startGMT": "2026-12-04T04:08:44.0",
+   "endGMT": "2026-12-04T04:27:44.0",
+   "activityLevel": 1
+  },
+  {
+   "startGMT": "2026-12-04T04:27:44.0",
+   "endGMT": "2026-12-04T04:31:44.0",
+   "activityLevel": 3
+  },
+  {
+   "startGMT": "2026-12-04T04:31:44.0",
+   "endGMT": "2026-12-04T04:58:44.0",
+   "activityLevel": 1
+  },
+  {
+   "startGMT": "2026-12-04T04:58:44.0",
+   "endGMT": "2026-12-04T05:07:44.0",
+   "activityLevel": 0
+  },
+  {
+   "startGMT": "2026-12-04T05:07:44.0",
+   "endGMT": "2026-12-04T05:25:44.0",
+   "activityLevel": -1
+  },
+  {
+   "startGMT": "2026-12-04T05:25:44.0",
+   "endGMT": "2026-12-04T05:45:44.0",
+   "activityLevel": 0
+  },
+  {
+   "startGMT": "2026-12-04T05:45:44.0",
+   "endGMT": "2026-12-04T05:50:44.0",
+   "activityLevel": 3
+  },
+  {
+   "startGMT": "2026-12-04T05:50:44.0",
+   "endGMT": "2026-12-04T06:16:44.0",
+   "activityLevel": 1
+  },
+  {
+   "startGMT": "2026-12-04T06:16:44.0",
+   "endGMT": "2026-12-04T06:23:44.0",
+   "activityLevel": 3
+  },
+  {
+   "startGMT": "2026-12-04T06:23:44.0",
+   "endGMT": "2026-12-04T07:43:44.0",
+   "activityLevel": 1
+  },
+  {
+   "startGMT": "2026-12-04T07:43:44.0",
+   "endGMT": "2026-12-04T07:56:44.0",
+   "activityLevel": 2
+  },
+  {
+   "startGMT": "2026-12-04T07:56:44.0",
+   "endGMT": "2026-12-04T07:59:44.0",
+   "activityLevel": 3
+  },
+  {
+   "startGMT": "2026-12-04T07:59:44.0",
+   "endGMT": "2026-12-04T08:25:44.0",
+   "activityLevel": 1
+  },
+  {
+   "startGMT": "2026-12-04T08:25:44.0",
+   "endGMT": "2026-12-04T08:38:44.0",
+   "activityLevel": 2
+  },
+  {
+   "startGMT": "2026-12-04T08:38:44.0",
+   "endGMT": "2026-12-04T09:20:44.0",
+   "activityLevel": 1
+  },
+  {
+   "startGMT": "2026-12-04T09:20:44.0",
+   "endGMT": "2026-12-04T09:21:44.0",
+   "activityLevel": 3
+  },
+  {
+   "startGMT": "2026-12-04T09:21:44.0",
+   "endGMT": "2026-12-04T09:32:44.0",
+   "activityLevel": 1
+  },
+  {
+   "startGMT": "2026-12-04T09:32:44.0",
+   "endGMT": "2026-12-04T10:00:44.0",
+   "activityLevel": 2
+  },
+  {
+   "startGMT": "2026-12-04T10:00:44.0",
+   "endGMT": "2026-12-04T10:01:44.0",
+   "activityLevel": 3
+  },
+  {
+   "startGMT": "2026-12-04T10:01:44.0",
+   "endGMT": "2026-12-04T10:11:44.0",
+   "activityLevel": 1
+  },
+  {
+   "startGMT": "2026-12-04T10:11:44.0",
+   "endGMT": "2026-12-04T10:22:44.0",
+   "activityLevel": 2
+  },
+  {
+   "startGMT": "2026-12-04T10:22:44.0",
+   "endGMT": "2026-12-04T10:52:44.0",
+   "activityLevel": 1
+  },
+  {
+   "startGMT": "2026-12-04T10:52:44.0",
+   "endGMT": "2026-12-04T11:19:44.0",
+   "activityLevel": 2
+  }
+ ],
+ "sleepRestlessMoments": [
+  {
+   "value": 2,
+   "startGMT": 1796357024000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796358284000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796363684000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796364584000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796364764000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796366024000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796366384000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796366564000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796367104000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796367464000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796367644000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796368004000
+  },
+  {
+   "value": 2,
+   "startGMT": 1796369624000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796370884000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796372144000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796372864000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796373584000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796375924000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796376824000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796377364000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796377904000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796378264000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796380244000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796380424000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796381504000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796382224000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796382584000
+  },
+  {
+   "value": 1,
+   "startGMT": 1796382944000
+  }
+ ],
+ "restlessMomentsCount": 30,
+ "wellnessEpochRespirationDataDTOList": "[226 items omitted, call again with detailed=true]",
+ "wellnessEpochRespirationAveragesList": [
+  {
+   "epochEndTimestampGmt": 1796356800000,
+   "respirationAverageValue": -1
+  },
+  {
+   "epochEndTimestampGmt": 1796360400000,
+   "respirationAverageValue": 16.75,
+   "respirationHighValue": 19,
+   "respirationLowValue": 14
+  },
+  {
+   "epochEndTimestampGmt": 1796364000000,
+   "respirationAverageValue": 17.7,
+   "respirationHighValue": 20,
+   "respirationLowValue": 10
+  },
+  {
+   "epochEndTimestampGmt": 1796367600000,
+   "respirationAverageValue": 15.75,
+   "respirationHighValue": 19,
+   "respirationLowValue": 14
+  },
+  {
+   "epochEndTimestampGmt": 1796371200000,
+   "respirationAverageValue": 15.66,
+   "respirationHighValue": 18,
+   "respirationLowValue": 11
+  },
+  {
+   "epochEndTimestampGmt": 1796374800000,
+   "respirationAverageValue": 16.11,
+   "respirationHighValue": 19,
+   "respirationLowValue": 14
+  },
+  {
+   "epochEndTimestampGmt": 1796378400000,
+   "respirationAverageValue": 16.4,
+   "respirationHighValue": 19,
+   "respirationLowValue": 13
+  },
+  {
+   "epochEndTimestampGmt": 1796382000000,
+   "respirationAverageValue": 17.08,
+   "respirationHighValue": 21,
+   "respirationLowValue": 13
+  },
+  {
+   "epochEndTimestampGmt": 1796383200000,
+   "respirationAverageValue": -2
+  }
+ ],
+ "respirationVersion": 200,
+ "sleepHeartRate": "[226 items omitted, call again with detailed=true]",
+ "sleepStress": "[151 items omitted, call again with detailed=true]",
+ "sleepBodyBattery": "[151 items omitted, call again with detailed=true]",
+ "skinTempDataExists": false,
+ "hrvData": "[62 items omitted, call again with detailed=true]",
+ "avgOvernightHrv": 82,
+ "hrvStatus": "BALANCED",
+ "bodyBatteryChange": 68,
+ "restingHeartRate": 48
+}
