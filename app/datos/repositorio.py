@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from psycopg import sql
+from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 ESQUEMA = Path(__file__).with_name("esquema.sql")
@@ -36,3 +37,21 @@ def _guardar(conexion, tabla, clave, fila):
     )
     valores = [Jsonb(fila[c]) if c == "crudo" else fila[c] for c in columnas]
     conexion.execute(consulta, valores)
+
+
+def leer_metricas(conexion, fecha):
+    with conexion.cursor(row_factory=dict_row) as cursor:
+        cursor.execute("SELECT * FROM metricas_diarias WHERE fecha = %s", (fecha,))
+        fila = cursor.fetchone()
+    if fila is None:
+        return None
+    return {columna: valor for columna, valor in fila.items() if columna != "crudo"}
+
+
+def km_corridos_por_dia(conexion, desde, hasta):
+    filas = conexion.execute(
+        "SELECT fecha, SUM(COALESCE(distancia_km, 0)) FROM actividades "
+        "WHERE tipo LIKE %s AND fecha BETWEEN %s AND %s GROUP BY fecha",
+        ("%running", desde, hasta),
+    ).fetchall()
+    return {fecha: km for fecha, km in filas}
