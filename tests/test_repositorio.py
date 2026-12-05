@@ -1,12 +1,7 @@
 import json
-import uuid
 from datetime import date
 from pathlib import Path
 
-import psycopg
-import pytest
-
-from app.config import url_postgres
 from app.datos.repositorio import crear_tablas, guardar_actividad, guardar_metricas
 from app.garmin.traduccion import fila_de_actividad, fila_de_metricas
 
@@ -16,22 +11,6 @@ DIA = date(2026, 12, 4)
 
 def fixture(nombre):
     return json.loads((FIXTURES / f"{nombre}.json").read_text(encoding="utf-8"))
-
-
-@pytest.fixture
-def conexion():
-    """Cada test trabaja en un schema propio: nunca toca las tablas reales."""
-    try:
-        url = url_postgres()
-    except KeyError:
-        pytest.skip("Sin DATABASE_URL ni POSTGRES_*: use `uv run --env-file .env pytest`")
-    schema = f"test_{uuid.uuid4().hex}"
-    with psycopg.connect(url, autocommit=True) as conexion:
-        conexion.execute(f"CREATE SCHEMA {schema}")
-        conexion.execute(f"SET search_path TO {schema}")
-        crear_tablas(conexion)
-        yield conexion
-        conexion.execute(f"DROP SCHEMA {schema} CASCADE")
 
 
 def metricas(**cambios):
