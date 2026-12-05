@@ -10,10 +10,20 @@ API del panel de entrenamiento: FastAPI, datos, cálculos y agente de IA.
 
 El Postgres del panel usa el puerto 5433 del host para no chocar con un Postgres local en el 5432.
 
+## Sincronizar Garmin
+
+Con la base arriba, trae los últimos 14 días de Garmin (sueño, HRV, Body Battery, pasos y actividades) a Postgres. Se puede repetir sin duplicar.
+
+```
+uv run --env-file .env python -m app.sincronizar --dias 14
+```
+
 ## Controles
 
 ```
-uv run pytest
+uv run --env-file .env pytest
 uv run ruff check
 uv run vulture
 ```
+
+Sin la base, los tests del repositorio se saltan. En CI corren contra un Postgres de servicio.
