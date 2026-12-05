@@ -11,6 +11,19 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: panel
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: panel
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U panel -d panel"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://panel:ci@localhost:5432/panel
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
