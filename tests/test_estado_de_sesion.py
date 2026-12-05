@@ -29,3 +29,7 @@ def test_hoy_sin_actividad_todavia_esta_pendiente():
 
 def test_hoy_con_actividad_se_compara_igual_que_un_dia_pasado():
     assert estado_de_sesion(km_planeados=10.0, km_hechos=9.5, es_hoy=True) == "cumplida"
+
+
+def test_sin_km_planeados_no_divide_por_cero():
+    assert estado_de_sesion(km_planeados=0, km_hechos=3.0, es_hoy=False) == "cumplida"
