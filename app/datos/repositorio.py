@@ -45,6 +45,17 @@ def leer_metricas(conexion, fecha):
         fila = cursor.fetchone()
     if fila is None:
         return None
+    return _sin_crudo(fila)
+
+
+def leer_actividades(conexion, fecha):
+    with conexion.cursor(row_factory=dict_row) as cursor:
+        cursor.execute("SELECT * FROM actividades WHERE fecha = %s ORDER BY inicio", (fecha,))
+        filas = cursor.fetchall()
+    return [_sin_crudo(fila) for fila in filas]
+
+
+def _sin_crudo(fila):
     return {columna: valor for columna, valor in fila.items() if columna != "crudo"}
 
 
