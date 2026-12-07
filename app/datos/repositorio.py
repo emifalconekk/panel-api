@@ -66,3 +66,14 @@ def km_corridos_por_dia(conexion, desde, hasta):
         ("%running", desde, hasta),
     ).fetchall()
     return {fecha: km for fecha, km in filas}
+
+
+def reemplazar_fragmentos(conexion, documento, fragmentos, embeddings):
+    with conexion.transaction():
+        conexion.execute("DELETE FROM fragmentos WHERE documento = %s", (documento,))
+        for fragmento, embedding in zip(fragmentos, embeddings, strict=True):
+            conexion.execute(
+                "INSERT INTO fragmentos (documento, titulo, texto, embedding)"
+                " VALUES (%s, %s, %s, %s::vector)",
+                (documento, fragmento.titulo, fragmento.texto, str(embedding)),
+            )
