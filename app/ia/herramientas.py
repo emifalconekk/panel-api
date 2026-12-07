@@ -8,6 +8,7 @@ from langgraph.types import interrupt
 from app.config import zona_por_defecto
 from app.datos.repositorio import leer_actividades
 from app.hoy.calcular import calcular_hoy
+from app.ia.citas import fragmentos_del_turno
 from app.ia.contexto import ContextoAgente
 from app.rag.buscar import buscar_fragmentos
 
@@ -42,7 +43,8 @@ def buscar_en_notas(consulta: str, runtime: ToolRuntime[ContextoAgente]) -> str:
     """Busca en las notas de entrenamiento de Emilio y en las reglas del panel: objetivo y
     marcas, semana tipo, sesiones de calidad, calor, sueño y marcadores, gimnasio y running,
     señales de carga, fallas del sensor y cómo hablarle. Usala antes de recomendar algo que
-    dependa de cómo entrena él. Devuelve los fragmentos con su documento y su sección: citala.
+    dependa de cómo entrena él. Cada fragmento trae su número n: citalo como [n] al lado de
+    lo que saques de él.
 
     Args:
         consulta: qué buscar, en palabras simples (por ejemplo, "correr con calor").
@@ -50,9 +52,14 @@ def buscar_en_notas(consulta: str, runtime: ToolRuntime[ContextoAgente]) -> str:
     contexto = runtime.context
     vector = contexto.embeddings.embed_query(consulta)
     fragmentos = buscar_fragmentos(contexto.conexion, consulta, vector)
-    # El puntaje de RRF solo sirve para ordenar: el modelo no lo necesita.
-    sin_puntaje = [{c: f[c] for c in ("documento", "titulo", "texto")} for f in fragmentos]
-    return _como_json(sin_puntaje)
+    # Sigue la numeración de las búsquedas anteriores del turno: cada [n] es único.
+    anteriores = fragmentos_del_turno(runtime.state["messages"])
+    numerados = [
+        # El puntaje de RRF solo sirve para ordenar: el modelo no lo necesita.
+        {"n": anteriores + n, **{c: f[c] for c in ("documento", "titulo", "texto")}}
+        for n, f in enumerate(fragmentos, start=1)
+    ]
+    return _como_json(numerados)
 
 
 def _como_json(datos):
