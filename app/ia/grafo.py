@@ -3,6 +3,7 @@ from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode
 from langgraph.runtime import Runtime
 
+from app.ia.citas import fragmentos_del_turno, verificar_citas
 from app.ia.contexto import ContextoAgente
 
 PROMPT = (
@@ -24,6 +25,18 @@ TEXTO_SIN_RESPUESTA = (
 
 class EstadoAgente(MessagesState):
     llamadas_a_herramientas: int
+
+
+def revisar_citas(estado: EstadoAgente):
+    """Último paso antes de responder: borra las citas [n] inventadas."""
+    respuesta = estado["messages"][-1]
+    cantidad = fragmentos_del_turno(estado["messages"])
+    limpio, validas = verificar_citas(respuesta.content, cantidad)
+    # Como GAI-20: si citaba y todas sus citas eran inventadas, no se sostiene.
+    if limpio != respuesta.content and not validas:
+        limpio = TEXTO_SIN_RESPUESTA
+    # Mismo id: el reducer de messages reemplaza la respuesta en vez de agregar otra.
+    return {"messages": [AIMessage(limpio, id=respuesta.id)]}
 
 
 def construir_grafo(modelo, herramientas, limite_de_herramientas=6, checkpointer=None):
@@ -50,16 +63,19 @@ def construir_grafo(modelo, herramientas, limite_de_herramientas=6, checkpointer
             if estado.get("llamadas_a_herramientas", 0) >= limite_de_herramientas:
                 return "sin_respuesta"
             return "contar"
-        return END
+        return "verificar_citas"
 
     grafo = StateGraph(EstadoAgente, context_schema=ContextoAgente)
     grafo.add_node("modelo", llamar_al_modelo)
     grafo.add_node("herramientas", ToolNode(herramientas))
     grafo.add_node("contar", contar)
     grafo.add_node("sin_respuesta", sin_respuesta)
+    grafo.add_node("verificar_citas", revisar_citas)
     grafo.add_edge("contar", "herramientas")
     grafo.add_edge("sin_respuesta", END)
+    grafo.add_edge("verificar_citas", END)
     grafo.add_edge(START, "modelo")
-    grafo.add_conditional_edges("modelo", hacia_donde_sigo, ["sin_respuesta", "contar", END])
+    destinos = ["sin_respuesta", "contar", "verificar_citas"]
+    grafo.add_conditional_edges("modelo", hacia_donde_sigo, destinos)
     grafo.add_edge("herramientas", "modelo")
     return grafo.compile(checkpointer)

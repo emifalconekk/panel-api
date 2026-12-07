@@ -1,5 +1,6 @@
 """Criterios de la 2.1 (como GAI-18 del Reto), con un modelo falso: no se llama a Gemini."""
 
+import json
 from datetime import datetime
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
@@ -8,6 +9,17 @@ from langchain_core.tools import tool
 from app.ia.contexto import ContextoAgente
 from app.ia.grafo import TEXTO_SIN_RESPUESTA, construir_grafo
 from tests.falsos import ModeloFalso
+
+
+@tool
+def buscar_en_notas(consulta: str) -> str:
+    """Herramienta de mentira: siempre trae dos fragmentos."""
+    return json.dumps([{"n": 1, "texto": "Bajá el ritmo."}, {"n": 2, "texto": "Agua con sal."}])
+
+
+def pide_notas():
+    pedido = {"name": "buscar_en_notas", "args": {"consulta": "calor"}, "id": "notas-1"}
+    return AIMessage(content="", tool_calls=[pedido])
 
 
 @tool
@@ -22,7 +34,8 @@ def pide_herramienta(numero):
 
 
 def preguntar(modelo, limite=3):
-    grafo = construir_grafo(modelo, [hora_de_salida], limite_de_herramientas=limite)
+    herramientas = [hora_de_salida, buscar_en_notas]
+    grafo = construir_grafo(modelo, herramientas, limite_de_herramientas=limite)
     contexto = ContextoAgente(conexion="conexion-secreta", clima=None, ahora=datetime(2026, 12, 6))
     return grafo.invoke({"messages": [HumanMessage("¿A qué hora salgo?")]}, context=contexto)
 
@@ -72,3 +85,25 @@ def test_la_conexion_no_viaja_en_el_estado():
     estado = preguntar(modelo)
 
     assert "conexion-secreta" not in repr(estado)
+
+
+# Criterios del nodo verificar_citas (como GAI-20 del Reto).
+
+
+def test_borra_la_cita_inventada_y_deja_la_valida():
+    respuesta = AIMessage("Con calor bajá el ritmo [1] y dormí 9 horas [5].")
+    modelo = ModeloFalso(messages=iter([pide_notas(), respuesta]))
+
+    estado = preguntar(modelo)
+
+    assert estado["messages"][-1].content == "Con calor bajá el ritmo [1] y dormí 9 horas."
+    # Reemplaza la respuesta, no agrega otra: la cita inventada no queda en ningún lado.
+    assert "[5]" not in repr(estado["messages"])
+
+
+def test_si_todas_las_citas_eran_inventadas_responde_que_no_sabe():
+    modelo = ModeloFalso(messages=iter([AIMessage("Dormí 9 horas [3].")]))
+
+    estado = preguntar(modelo)
+
+    assert estado["messages"][-1].content == TEXTO_SIN_RESPUESTA
