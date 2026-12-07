@@ -31,10 +31,9 @@ def actividad(fecha: str, runtime: ToolRuntime[ContextoAgente]) -> str:
     Args:
         fecha: el día, en formato AAAA-MM-DD.
     """
-    try:
-        dia = date.fromisoformat(fecha)
-    except ValueError:
-        return f"Fecha inválida: '{fecha}'. Usá el formato AAAA-MM-DD."
+    dia, error = _leer_fecha(fecha)
+    if error:
+        return error
     return _como_json(leer_actividades(runtime.context.conexion, dia))
 
 
@@ -62,13 +61,27 @@ def buscar_en_notas(consulta: str, runtime: ToolRuntime[ContextoAgente]) -> str:
     return _como_json(numerados)
 
 
+def _leer_fecha(fecha):
+    """(día, None) si la fecha es válida; (None, mensaje para el modelo) si no."""
+    try:
+        return date.fromisoformat(fecha), None
+    except ValueError:
+        return None, f"Fecha inválida: '{fecha}'. Usá el formato AAAA-MM-DD."
+
+
 def _como_json(datos):
     # default=str: fechas y horas de la base no son serializables tal cual.
     return json.dumps(datos, ensure_ascii=False, default=str)
 
 
 @tool
-def proponer_cambio(fecha: str, que_cambia: str, propuesta: str, motivo: str) -> str:
+def proponer_cambio(
+    fecha: str,
+    que_cambia: str,
+    propuesta: str,
+    motivo: str,
+    runtime: ToolRuntime[ContextoAgente],
+) -> str:
     """Propone hacer un cambio al entrenamiento. No lo cambia hasta que el usuario lo
     apruebe. Usala cuando quieras subir la carga o cambiar una sesión.
 
@@ -78,6 +91,12 @@ def proponer_cambio(fecha: str, que_cambia: str, propuesta: str, motivo: str) ->
         propuesta: Nuevo entrenamiento
         motivo: por que conviene cambiar el entrenamiento
     """
+    # Guardrail por código: una sesión pasada no se propone, ni siquiera llega a Emilio.
+    dia, error = _leer_fecha(fecha)
+    if error:
+        return error
+    if dia < runtime.context.ahora.date():
+        return f"El {fecha} ya pasó: las sesiones pasadas son de solo consulta."
 
     aprobado = interrupt(
         {"fecha": fecha, "que_cambia": que_cambia, "propuesta": propuesta, "motivo": motivo}

@@ -21,8 +21,8 @@ HILO = {"configurable": {"thread_id": "chat-de-prueba"}}
 CONTEXTO = ContextoAgente(conexion=None, clima=None, ahora=datetime(2026, 12, 6))
 
 
-def armar_grafo():
-    pedido = {"name": "proponer_cambio", "args": CAMBIO, "id": "llamada-1"}
+def armar_grafo(cambio=CAMBIO):
+    pedido = {"name": "proponer_cambio", "args": cambio, "id": "llamada-1"}
     modelo = ModeloFalso(
         messages=iter([AIMessage(content="", tool_calls=[pedido]), AIMessage("Entendido.")])
     )
@@ -67,3 +67,29 @@ def test_al_rechazar_el_modelo_se_entera():
     [resultado] = decidir(grafo, aprobado=False)
 
     assert "rechazó" in resultado
+
+
+def resultados_sin_pausa(salida):
+    assert "__interrupt__" not in salida
+    return [m.content for m in salida["messages"] if isinstance(m, ToolMessage)]
+
+
+def test_una_sesion_pasada_es_de_solo_consulta():
+    # CONTEXTO dice que hoy es 2026-12-06: el 05 ya pasó.
+    salida = proponer(armar_grafo({**CAMBIO, "fecha": "2026-12-05"}))
+
+    [resultado] = resultados_sin_pausa(salida)
+    assert "solo consulta" in resultado
+
+
+def test_la_sesion_de_hoy_todavia_se_puede_proponer():
+    salida = proponer(armar_grafo({**CAMBIO, "fecha": "2026-12-06"}))
+
+    assert salida["__interrupt__"][0].value["fecha"] == "2026-12-06"
+
+
+def test_una_fecha_invalida_le_explica_el_formato_al_modelo():
+    salida = proponer(armar_grafo({**CAMBIO, "fecha": "el miércoles"}))
+
+    [resultado] = resultados_sin_pausa(salida)
+    assert "AAAA-MM-DD" in resultado
