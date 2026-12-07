@@ -2,7 +2,6 @@
 
 from datetime import datetime
 
-from app.ia.trazas import configuracion_de_trazas
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import AIMessage
 from langfuse.langchain import CallbackHandler
@@ -11,6 +10,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from app.chat import conversar as modulo_conversar
 from app.ia.contexto import ContextoAgente
 from app.ia.grafo import construir_grafo
+from app.ia.trazas import configuracion_de_trazas
 from tests.falsos import ModeloFalso
 
 
@@ -50,7 +50,6 @@ def test_conversar_le_pasa_las_trazas_al_agente(monkeypatch, conexion):
     )
     modelo = ModeloFalso(messages=iter([AIMessage("Hoy toca pierna.")]))
     agente = construir_grafo(modelo, [], checkpointer=InMemorySaver())
-
     contexto = ContextoAgente(conexion=conexion, clima=None, ahora=datetime(2026, 12, 7, 10, 0))
 
     modulo_conversar.conversar(agente, conexion, "general", "¿Qué toca hoy?", contexto)
