@@ -9,6 +9,7 @@ from app.datos.repositorio import (
     marcar_propuesta,
     propuesta_pendiente,
 )
+from app.ia.trazas import configuracion_de_trazas
 
 
 class PropuestaInexistente(Exception):
@@ -19,10 +20,10 @@ def conversar(agente, conexion, chat_id, mensaje, contexto):
     pendiente = propuesta_pendiente(conexion, chat_id)
     if pendiente:
         # La guía no tiene "Rechazar": escribir otra cosa es seguir charlando.
-        agente.invoke(Command(resume=False), _hilo(chat_id), context=contexto)
+        agente.invoke(Command(resume=False), _al_invocar(chat_id), context=contexto)
         marcar_propuesta(conexion, pendiente["id"], "rechazada")
     pregunta = {"messages": [HumanMessage(mensaje)]}
-    salida = agente.invoke(pregunta, _hilo(chat_id), context=contexto)
+    salida = agente.invoke(pregunta, _al_invocar(chat_id), context=contexto)
     if "__interrupt__" not in salida:
         return {"respuesta": salida["messages"][-1].text}
     interrupcion = salida["__interrupt__"][0]
@@ -35,7 +36,7 @@ def aprobar(agente, conexion, propuesta_id, contexto):
     propuesta = leer_propuesta(conexion, propuesta_id)
     if propuesta is None or propuesta["estado"] != "pendiente":
         raise PropuestaInexistente(propuesta_id)
-    agente.invoke(Command(resume=True), _hilo(propuesta["chat_id"]), context=contexto)
+    agente.invoke(Command(resume=True), _al_invocar(propuesta["chat_id"]), context=contexto)
     marcar_propuesta(conexion, propuesta_id, "aprobada")
 
 
@@ -52,6 +53,11 @@ def leer_conversacion(agente, conexion, chat_id):
 
 def _hilo(chat_id):
     return {"configurable": {"thread_id": chat_id}}
+
+
+def _al_invocar(chat_id):
+    """El hilo del chat más las trazas de Langfuse, si están prendidas."""
+    return {**_hilo(chat_id), **configuracion_de_trazas(chat_id)}
 
 
 def _burbuja(mensaje):

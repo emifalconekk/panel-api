@@ -8,6 +8,7 @@ from datetime import datetime
 
 import psycopg
 from langchain_core.messages import AIMessage, ToolMessage
+from langfuse import get_client
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
@@ -15,9 +16,13 @@ from app.clima.cliente import ClimaOpenMeteo
 from app.config import url_postgres
 from app.ia.agente import crear_agente
 from app.ia.contexto import ContextoAgente
+from app.ia.trazas import configuracion_de_trazas
 from app.rag.indexar import crear_embeddings
 
-HILO = {"configurable": {"thread_id": "prueba-en-terminal"}}
+HILO = {
+    "configurable": {"thread_id": "prueba-en-terminal"},
+    **configuracion_de_trazas("prueba-en-terminal"),
+}
 
 
 def mostrar(mensajes):
@@ -49,6 +54,9 @@ def preguntar(pregunta):
             aprobado = input("¿Aprobás? (s/n): ").strip().lower() == "s"
             salida = agente.invoke(Command(resume=aprobado), HILO, context=contexto)
         mostrar(salida["messages"][vistos:])
+    if "callbacks" in HILO:
+        # La terminal se cierra enseguida: sin esto las trazas pendientes no llegan.
+        get_client().flush()
 
 
 if __name__ == "__main__":
