@@ -107,3 +107,13 @@ def test_si_todas_las_citas_eran_inventadas_responde_que_no_sabe():
     estado = preguntar(modelo)
 
     assert estado["messages"][-1].content == TEXTO_SIN_RESPUESTA
+
+
+def test_verifica_tambien_respuestas_en_bloques_como_las_de_gemini():
+    # Gemini 3.5 devuelve el contenido como lista de bloques, no como texto.
+    bloques = [{"type": "text", "text": "Dormí 9 horas [3]."}]
+    modelo = ModeloFalso(messages=iter([AIMessage(content=bloques)]))
+
+    estado = preguntar(modelo)
+
+    assert estado["messages"][-1].content == TEXTO_SIN_RESPUESTA

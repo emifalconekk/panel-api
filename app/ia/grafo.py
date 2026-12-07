@@ -30,10 +30,12 @@ class EstadoAgente(MessagesState):
 def revisar_citas(estado: EstadoAgente):
     """Último paso antes de responder: borra las citas [n] inventadas."""
     respuesta = estado["messages"][-1]
+    # .text y no .content: Gemini devuelve el contenido como lista de bloques.
+    texto = respuesta.text
     cantidad = fragmentos_del_turno(estado["messages"])
-    limpio, validas = verificar_citas(respuesta.content, cantidad)
+    limpio, validas = verificar_citas(texto, cantidad)
     # Como GAI-20: si citaba y todas sus citas eran inventadas, no se sostiene.
-    if limpio != respuesta.content and not validas:
+    if limpio != texto and not validas:
         limpio = TEXTO_SIN_RESPUESTA
     # Mismo id: el reducer de messages reemplaza la respuesta en vez de agregar otra.
     return {"messages": [AIMessage(limpio, id=respuesta.id)]}
