@@ -58,8 +58,8 @@ def proponer_cambio(fecha: str, que_cambia: str, propuesta: str, motivo: str) ->
     )
 
     if aprobado:
-        return f"El usuario aprobó cambiar el entrenamiento del dia '{fecha}' por '{propuesta}'"
-    return f"El usuario rechazó cambiar el entrenamiento del dia '{fecha}' por '{propuesta}'"
+        return f"El usuario aprobó cambiar el entrenamiento del día '{fecha}' por '{propuesta}'"
+    return f"El usuario rechazó cambiar el entrenamiento del día '{fecha}' por '{propuesta}'"
 
 
 HERRAMIENTAS = [datos_de_hoy, actividad, proponer_cambio]
