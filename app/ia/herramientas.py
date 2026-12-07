@@ -47,7 +47,7 @@ def proponer_cambio(fecha: str, que_cambia: str, propuesta: str, motivo: str) ->
     apruebe. Usala cuando quieras subir la carga o cambiar una sesión.
 
     Args:
-        fecha: fecha del entrenamiento, en formato AAAA-MM-DD.
+        fecha: el día de la sesión que cambia (no la fecha de hoy), en formato AAAA-MM-DD.
         que_cambia: Los cambios del entrenamiento
         propuesta: Nuevo entrenamiento
         motivo: por que conviene cambiar el entrenamiento
