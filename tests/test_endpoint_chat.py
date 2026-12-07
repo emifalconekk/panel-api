@@ -6,17 +6,19 @@ from langchain_core.messages import AIMessage
 from langchain_google_genai.chat_models import GoogleGenerativeAIError
 from langgraph.checkpoint.memory import InMemorySaver
 
-from app.chat.rutas import obtener_agente, obtener_embeddings
+from app.chat.rutas import obtener_agente, obtener_embeddings, obtener_reloj
 from app.hoy.rutas import obtener_ahora, obtener_clima, obtener_conexion
 from app.ia.grafo import construir_grafo
 from app.ia.herramientas import proponer_cambio
 from app.main import app
-from tests.falsos import EmbeddingsFalsos, ModeloFalso
+from tests.falsos import EmbeddingsFalsos, ModeloFalso, RelojFalso
 
 CAMBIO = {
     "fecha": "2026-12-09",
-    "que_cambia": "Calidad del miércoles",
-    "propuesta": "6 x 800 m",
+    "tipo": "series",
+    "repeticiones": 6,
+    "metros": 800,
+    "ritmo": "3:50",
     "motivo": "HRV estable",
 }
 
@@ -28,12 +30,13 @@ class AgenteSinIA:
         raise GoogleGenerativeAIError("cuota agotada")
 
 
-def cliente_con(conexion, agente):
+def cliente_con(conexion, agente, reloj=None):
     app.dependency_overrides[obtener_conexion] = lambda: conexion
     app.dependency_overrides[obtener_clima] = lambda: None
     app.dependency_overrides[obtener_ahora] = lambda: datetime(2026, 12, 7, 10, 0)
     app.dependency_overrides[obtener_embeddings] = EmbeddingsFalsos
     app.dependency_overrides[obtener_agente] = lambda: agente
+    app.dependency_overrides[obtener_reloj] = lambda: reloj or RelojFalso()
     return TestClient(app)
 
 
@@ -120,3 +123,19 @@ def test_si_la_ia_no_esta_disponible_da_503(conexion):
     respuesta = cliente.post("/chats/general", json={"mensaje": "hola"})
 
     assert respuesta.status_code == 503
+
+
+def test_si_garmin_falla_aprobar_da_502_y_la_propuesta_sigue_pendiente(conexion):
+    pedido = {"name": "proponer_cambio", "args": CAMBIO, "id": "llamada-1"}
+    agente = agente_que_responde(AIMessage("", tool_calls=[pedido]))
+    cliente = cliente_con(conexion, agente, RelojFalso(caido=True))
+    propuesta_id = cliente.post("/chats/2026-12-09", json={"mensaje": "¿Aprieto?"}).json()[
+        "propuesta"
+    ]["id"]
+
+    respuesta = cliente.post(f"/propuestas/{propuesta_id}/aprobar")
+
+    assert respuesta.status_code == 502
+    assert "reloj" in respuesta.json()["detail"]
+    mensajes = cliente.get("/chats/2026-12-09").json()["mensajes"]
+    assert mensajes[-1]["propuesta"]["id"] == propuesta_id

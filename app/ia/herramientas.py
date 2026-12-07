@@ -1,5 +1,6 @@
 import json
 from datetime import date
+from typing import Literal
 
 from langchain_core.tools import tool
 from langgraph.prebuilt import ToolRuntime
@@ -11,6 +12,7 @@ from app.hoy.calcular import calcular_hoy
 from app.ia.citas import fragmentos_del_turno
 from app.ia.contexto import ContextoAgente
 from app.rag.buscar import buscar_fragmentos
+from app.reloj.sesion import describir, error_de_sesion
 
 
 @tool
@@ -77,19 +79,26 @@ def _como_json(datos):
 @tool
 def proponer_cambio(
     fecha: str,
-    que_cambia: str,
-    propuesta: str,
+    tipo: Literal["continuo", "series"],
+    ritmo: str,
     motivo: str,
     runtime: ToolRuntime[ContextoAgente],
+    km: float | None = None,
+    repeticiones: int | None = None,
+    metros: int | None = None,
 ) -> str:
-    """Propone hacer un cambio al entrenamiento. No lo cambia hasta que el usuario lo
-    apruebe. Usala cuando quieras subir la carga o cambiar una sesión.
+    """Propone cambiar una sesión de running. No cambia nada hasta que el usuario la
+    apruebe; al aprobarla, la sesión se manda a su reloj. Usala cuando quieras subir la
+    carga o cambiar una sesión. Solo running: el gimnasio no se propone.
 
     Args:
         fecha: el día de la sesión que cambia (no la fecha de hoy), en formato AAAA-MM-DD.
-        que_cambia: Los cambios del entrenamiento
-        propuesta: Nuevo entrenamiento
-        motivo: por que conviene cambiar el entrenamiento
+        tipo: "continuo" (rodaje o fondo a un ritmo) o "series" (pasadas con trote entre medio).
+        ritmo: el ritmo objetivo en m:ss por km, por ejemplo "3:50".
+        motivo: por qué conviene el cambio, con los datos que lo justifican.
+        km: solo para continuo, la distancia total.
+        repeticiones: solo para series, cuántas pasadas.
+        metros: solo para series, los metros de cada pasada.
     """
     # Guardrail por código: una sesión pasada no se propone, ni siquiera llega a Emilio.
     dia, error = _leer_fecha(fecha)
@@ -97,14 +106,20 @@ def proponer_cambio(
         return error
     if dia < runtime.context.ahora.date():
         return f"El {fecha} ya pasó: las sesiones pasadas son de solo consulta."
+    campos = {"fecha": fecha, "tipo": tipo, "km": km, "repeticiones": repeticiones}
+    campos |= {"metros": metros, "ritmo": ritmo, "motivo": motivo}
+    sesion = {campo: valor for campo, valor in campos.items() if valor is not None}
+    # Lo que no se puede armar como workout de Garmin vuelve al modelo para que lo corrija.
+    error = error_de_sesion(sesion)
+    if error:
+        return error
 
-    aprobado = interrupt(
-        {"fecha": fecha, "que_cambia": que_cambia, "propuesta": propuesta, "motivo": motivo}
-    )
+    aprobado = interrupt(sesion)
 
+    # Aprobar solo retoma el grafo después de mandar la sesión al reloj (app/chat/conversar.py).
     if aprobado:
-        return f"El usuario aprobó cambiar el entrenamiento del día '{fecha}' por '{propuesta}'"
-    return f"El usuario rechazó cambiar el entrenamiento del día '{fecha}' por '{propuesta}'"
+        return f"El usuario aprobó {describir(sesion)} el {fecha}: ya está en su reloj."
+    return f"El usuario rechazó {describir(sesion)} el {fecha}: la sesión queda como estaba."
 
 
 HERRAMIENTAS = [datos_de_hoy, actividad, buscar_en_notas, proponer_cambio]

@@ -3,6 +3,7 @@
 Uso: uv run --env-file .env python -m app.ia.probar "¿Cómo entreno hoy?"
 """
 
+import os
 import sys
 from datetime import datetime
 
@@ -14,15 +15,21 @@ from langgraph.types import Command
 
 from app.clima.cliente import ClimaOpenMeteo
 from app.config import url_postgres
+from app.garmin.cliente import ClienteGarmin
 from app.ia.agente import crear_agente
 from app.ia.contexto import ContextoAgente
 from app.ia.trazas import configuracion_de_trazas
 from app.rag.indexar import crear_embeddings
+from app.reloj.mandar import mandar_al_reloj
 
 HILO = {
     "configurable": {"thread_id": "prueba-en-terminal"},
     **configuracion_de_trazas("prueba-en-terminal"),
 }
+
+
+def _reloj():
+    return ClienteGarmin(os.environ["GARMIN_WORKER_URL"], os.environ["GARMIN_WORKER_KEY"])
 
 
 def mostrar(mensajes):
@@ -50,8 +57,12 @@ def preguntar(pregunta):
         while "__interrupt__" in salida:
             mostrar(salida["messages"][vistos:])
             vistos = len(salida["messages"])
-            print(f"\nPropuesta: {salida['__interrupt__'][0].value}")
-            aprobado = input("¿Aprobás? (s/n): ").strip().lower() == "s"
+            sesion = salida["__interrupt__"][0].value
+            print(f"\nPropuesta: {sesion}")
+            aprobado = input("¿Aprobás y la mando al reloj? (s/n): ").strip().lower() == "s"
+            if aprobado:
+                # Como la API: primero el reloj, así la IA confirma solo lo que se mandó.
+                mandar_al_reloj(_reloj(), sesion)
             salida = agente.invoke(Command(resume=aprobado), HILO, context=contexto)
         mostrar(salida["messages"][vistos:])
     if "callbacks" in HILO:

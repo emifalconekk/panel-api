@@ -2,6 +2,7 @@ from datetime import datetime
 
 import pytest
 from langchain_core.messages import AIMessage
+from langchain_core.tools import tool
 from langgraph.checkpoint.memory import InMemorySaver
 
 from app.chat.conversar import (
@@ -10,15 +11,18 @@ from app.chat.conversar import (
     conversar,
     leer_conversacion,
 )
+from app.garmin.cliente import ErrorGarmin
 from app.ia.contexto import ContextoAgente
 from app.ia.grafo import construir_grafo
 from app.ia.herramientas import proponer_cambio
-from tests.falsos import ModeloFalso
+from tests.falsos import ModeloFalso, RelojFalso
 
 CAMBIO = {
     "fecha": "2026-12-09",
-    "que_cambia": "Calidad del miércoles",
-    "propuesta": "6 x 800 m en vez de 5 x 800 m",
+    "tipo": "series",
+    "repeticiones": 6,
+    "metros": 800,
+    "ritmo": "3:50",
     "motivo": "HRV estable toda la semana",
 }
 
@@ -58,7 +62,8 @@ def test_una_propuesta_queda_guardada_y_pendiente(conexion, contexto):
     resultado = conversar(agente, conexion, "2026-12-09", "¿Puedo apretar?", contexto)
 
     propuesta = resultado["propuesta"]
-    assert "6 x 800 m en vez de 5 x 800 m" in propuesta["texto"]
+    # 2.8: el texto sale de los campos, no lo escribe la IA.
+    assert "6 × 800 m @ 3:50/km" in propuesta["texto"]
     assert estado_de_la_propuesta(conexion, propuesta["id"]) == "pendiente"
 
 
@@ -66,7 +71,7 @@ def test_aprobar_retoma_el_grafo_y_marca_la_propuesta(conexion, contexto):
     agente = agente_que_responde(pide_propuesta(), AIMessage("Listo, queda en 6 x 800."))
     propuesta = conversar(agente, conexion, "2026-12-09", "¿Puedo apretar?", contexto)["propuesta"]
 
-    aprobar(agente, conexion, propuesta["id"], contexto)
+    aprobar(agente, conexion, propuesta["id"], contexto, RelojFalso())
 
     assert estado_de_la_propuesta(conexion, propuesta["id"]) == "aprobada"
     mensajes = leer_conversacion(agente, conexion, "2026-12-09")
@@ -76,12 +81,12 @@ def test_aprobar_retoma_el_grafo_y_marca_la_propuesta(conexion, contexto):
 def test_no_se_aprueba_dos_veces_ni_una_que_no_existe(conexion, contexto):
     agente = agente_que_responde(pide_propuesta(), AIMessage("Listo."))
     propuesta = conversar(agente, conexion, "2026-12-09", "¿Puedo apretar?", contexto)["propuesta"]
-    aprobar(agente, conexion, propuesta["id"], contexto)
+    aprobar(agente, conexion, propuesta["id"], contexto, RelojFalso())
 
     with pytest.raises(PropuestaInexistente):
-        aprobar(agente, conexion, propuesta["id"], contexto)
+        aprobar(agente, conexion, propuesta["id"], contexto, RelojFalso())
     with pytest.raises(PropuestaInexistente):
-        aprobar(agente, conexion, "no-existe", contexto)
+        aprobar(agente, conexion, "no-existe", contexto, RelojFalso())
 
 
 def test_escribir_otra_cosa_rechaza_la_propuesta_pendiente(conexion, contexto):
@@ -138,3 +143,47 @@ def test_al_volver_al_chat_la_propuesta_sigue_diciendo_que_propone(conexion, con
     ultimo = leer_conversacion(agente, conexion, "2026-12-09")[-1]
 
     assert propuesta["texto"] in ultimo["texto"]
+
+
+def test_aprobar_manda_la_sesion_al_reloj(conexion, contexto):
+    agente = agente_que_responde(pide_propuesta(), AIMessage("Listo."))
+    propuesta = conversar(agente, conexion, "2026-12-09", "¿Puedo apretar?", contexto)["propuesta"]
+    reloj = RelojFalso()
+
+    aprobar(agente, conexion, propuesta["id"], contexto, reloj)
+
+    assert reloj.pedidos == ["create_workout", "schedule_workout"]
+
+
+def test_si_garmin_falla_la_propuesta_sigue_pendiente_y_la_ia_no_confirma(conexion, contexto):
+    agente = agente_que_responde(pide_propuesta(), AIMessage("Listo, ya está en tu reloj."))
+    propuesta = conversar(agente, conexion, "2026-12-09", "¿Puedo apretar?", contexto)["propuesta"]
+
+    with pytest.raises(ErrorGarmin):
+        aprobar(agente, conexion, propuesta["id"], contexto, RelojFalso(caido=True))
+
+    assert estado_de_la_propuesta(conexion, propuesta["id"]) == "pendiente"
+    textos = [m["texto"] for m in leer_conversacion(agente, conexion, "2026-12-09")]
+    assert "Listo, ya está en tu reloj." not in textos
+
+
+@tool
+def hora() -> str:
+    """Devuelve la hora."""
+    return "10:00"
+
+
+def test_el_limite_de_herramientas_es_por_pregunta_no_por_chat(conexion, contexto):
+    """El chat guarda su estado entre preguntas: el contador no puede arrastrarse."""
+
+    def pide_hora(numero):
+        return AIMessage("", tool_calls=[{"name": "hora", "args": {}, "id": f"llamada-{numero}"}])
+
+    respuestas = [pide_hora(1), AIMessage("Son las 10."), pide_hora(2), AIMessage("Siguen las 10.")]
+    modelo = ModeloFalso(messages=iter(respuestas))
+    agente = construir_grafo(modelo, [hora], limite_de_herramientas=1, checkpointer=InMemorySaver())
+    conversar(agente, conexion, "general", "¿Qué hora es?", contexto)
+
+    segunda = conversar(agente, conexion, "general", "¿Y ahora?", contexto)
+
+    assert segunda == {"respuesta": "Siguen las 10."}
