@@ -1,7 +1,7 @@
 """Criterios de la 2.1 (como GAI-18 del Reto), con un modelo falso: no se llama a Gemini."""
 
 import json
-from datetime import datetime
+from datetime import date, datetime
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.tools import tool
@@ -117,3 +117,15 @@ def test_verifica_tambien_respuestas_en_bloques_como_las_de_gemini():
     estado = preguntar(modelo)
 
     assert estado["messages"][-1].content == TEXTO_SIN_RESPUESTA
+
+
+def test_en_el_chat_de_una_sesion_el_modelo_sabe_cual_es():
+    modelo = ModeloFalso(messages=iter([AIMessage("Listo.")]))
+    grafo = construir_grafo(modelo, [hora_de_salida])
+    contexto = ContextoAgente(
+        conexion=None, clima=None, ahora=datetime(2026, 12, 6), sesion=date(2026, 12, 9)
+    )
+
+    grafo.invoke({"messages": [HumanMessage("¿Puedo apretar?")]}, context=contexto)
+
+    assert "sesión del miércoles 2026-12-09" in modelo.recibidos[0][0].content

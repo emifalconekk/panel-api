@@ -77,3 +77,29 @@ def reemplazar_fragmentos(conexion, documento, fragmentos, embeddings):
                 " VALUES (%s, %s, %s, %s::vector)",
                 (documento, fragmento.titulo, fragmento.texto, str(embedding)),
             )
+
+
+def guardar_propuesta(conexion, propuesta_id, chat_id, datos):
+    conexion.execute(
+        "INSERT INTO propuestas (id, chat_id, datos) VALUES (%s, %s, %s)",
+        (propuesta_id, chat_id, Jsonb(datos)),
+    )
+
+
+def leer_propuesta(conexion, propuesta_id):
+    with conexion.cursor(row_factory=dict_row) as cursor:
+        cursor.execute("SELECT * FROM propuestas WHERE id = %s", (propuesta_id,))
+        return cursor.fetchone()
+
+
+def propuesta_pendiente(conexion, chat_id):
+    with conexion.cursor(row_factory=dict_row) as cursor:
+        cursor.execute(
+            "SELECT * FROM propuestas WHERE chat_id = %s AND estado = 'pendiente'",
+            (chat_id,),
+        )
+        return cursor.fetchone()
+
+
+def marcar_propuesta(conexion, propuesta_id, estado):
+    conexion.execute("UPDATE propuestas SET estado = %s WHERE id = %s", (estado, propuesta_id))

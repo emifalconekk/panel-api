@@ -41,14 +41,23 @@ def revisar_citas(estado: EstadoAgente):
     return {"messages": [AIMessage(limpio, id=respuesta.id)]}
 
 
+def instrucciones(contexto):
+    """El PROMPT más lo que cambia en cada pregunta: qué día es y de qué sesión se habla."""
+    texto = f"{PROMPT}\nHoy es {_dia_y_fecha(contexto.ahora.date())}."
+    if contexto.sesion:
+        texto += f"\nEsta conversación es sobre la sesión del {_dia_y_fecha(contexto.sesion)}."
+    return texto
+
+
+def _dia_y_fecha(fecha):
+    return f"{DIAS_DE_LA_SEMANA[fecha.weekday()]} {fecha.isoformat()}"
+
+
 def construir_grafo(modelo, herramientas, limite_de_herramientas=6, checkpointer=None):
     modelo_con_herramientas = modelo.bind_tools(herramientas)
 
     def llamar_al_modelo(estado: EstadoAgente, runtime: Runtime[ContextoAgente]):
-        hoy = runtime.context.ahora.date()
-        dia = DIAS_DE_LA_SEMANA[hoy.weekday()]
-        instrucciones = f"{PROMPT}\nHoy es {dia} {hoy.isoformat()}."
-        mensajes = [SystemMessage(instrucciones)] + estado["messages"]
+        mensajes = [SystemMessage(instrucciones(runtime.context))] + estado["messages"]
         return {"messages": [modelo_con_herramientas.invoke(mensajes)]}
 
     def contar(estado: EstadoAgente):
