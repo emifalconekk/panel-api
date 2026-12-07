@@ -1,22 +1,34 @@
 from langchain_core.messages import AIMessage, SystemMessage
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode
+from langgraph.runtime import Runtime
 
 from app.ia.contexto import ContextoAgente
 
-PROMPT = "Sos mi asistente de Actividades, explicás con datos, no inventás números"
-TEXTO_SIN_RESPUESTA = "No puedo responder esa solicitud"
+PROMPT = (
+    "Sos mi asistente de Actividades, explicás con datos, no inventás números.\n"
+    "datos_de_hoy ya trae la semana entera, así que no hace falta revisar día por día.\n"
+    "Si el usuario quiere cambiar o subir la carga, usá proponer_cambio y no cambies nada "
+    "por tu cuenta."
+)
+DIAS_DE_LA_SEMANA = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+TEXTO_SIN_RESPUESTA = (
+    "No llegué a una respuesta con los datos que tengo. ¿Podés reformular la pregunta?"
+)
 
 
 class EstadoAgente(MessagesState):
     llamadas_a_herramientas: int
 
 
-def construir_grafo(modelo, herramientas, limite_de_herramientas=4, checkpointer=None):
+def construir_grafo(modelo, herramientas, limite_de_herramientas=6, checkpointer=None):
     modelo_con_herramientas = modelo.bind_tools(herramientas)
 
-    def llamar_al_modelo(estado: EstadoAgente):
-        mensajes = [SystemMessage(PROMPT)] + estado["messages"]
+    def llamar_al_modelo(estado: EstadoAgente, runtime: Runtime[ContextoAgente]):
+        hoy = runtime.context.ahora.date()
+        dia = DIAS_DE_LA_SEMANA[hoy.weekday()]
+        instrucciones = f"{PROMPT}\nHoy es {dia} {hoy.isoformat()}."
+        mensajes = [SystemMessage(instrucciones)] + estado["messages"]
         return {"messages": [modelo_con_herramientas.invoke(mensajes)]}
 
     def contar(estado: EstadoAgente):

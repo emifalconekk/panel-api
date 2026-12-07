@@ -47,6 +47,25 @@ def test_corta_en_el_limite_y_responde_que_no_sabe():
     assert estado["messages"][-1].content == TEXTO_SIN_RESPUESTA
 
 
+def test_el_modelo_sabe_que_dia_es_hoy():
+    # Sin la fecha, Gemini adivinó que "el viernes pasado" era el 16/05/2025.
+    modelo = ModeloFalso(messages=iter([AIMessage("Listo.")]))
+
+    preguntar(modelo)
+
+    instrucciones = modelo.recibidos[0][0].content
+    assert "2026-12-06" in instrucciones
+
+
+def test_el_modelo_sabe_que_dia_de_la_semana_es():
+    # Con solo la fecha, Gemini ubicó "el miércoles" en un martes.
+    modelo = ModeloFalso(messages=iter([AIMessage("Listo.")]))
+
+    preguntar(modelo)
+
+    assert "domingo" in modelo.recibidos[0][0].content
+
+
 def test_la_conexion_no_viaja_en_el_estado():
     modelo = ModeloFalso(messages=iter([pide_herramienta(1), AIMessage("Listo.")]))
 
