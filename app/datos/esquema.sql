@@ -49,3 +49,12 @@ CREATE TABLE IF NOT EXISTS fragmentos (
 CREATE INDEX IF NOT EXISTS fragmentos_embedding ON fragmentos
     USING hnsw (embedding vector_cosine_ops);
 CREATE INDEX IF NOT EXISTS fragmentos_busqueda ON fragmentos USING gin (busqueda);
+
+-- id = el del interrupt de LangGraph; chat_id = el thread_id donde quedó pausado el grafo.
+CREATE TABLE IF NOT EXISTS propuestas (
+    id text PRIMARY KEY,
+    chat_id text NOT NULL,
+    datos jsonb NOT NULL,
+    estado text NOT NULL DEFAULT 'pendiente',
+    creada_en timestamptz NOT NULL DEFAULT now()
+);

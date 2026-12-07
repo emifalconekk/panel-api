@@ -1,0 +1,69 @@
+"""Lo que hace cada endpoint del chat con el agente. Cada chat es un thread de LangGraph."""
+
+from langchain_core.messages import AIMessage, HumanMessage
+from langgraph.types import Command
+
+from app.datos.repositorio import (
+    guardar_propuesta,
+    leer_propuesta,
+    marcar_propuesta,
+    propuesta_pendiente,
+)
+
+TEXTO_DE_PROPUESTA = "Te propongo un cambio. Si te parece bien, aprobalo."
+
+
+class PropuestaInexistente(Exception):
+    pass
+
+
+def conversar(agente, conexion, chat_id, mensaje, contexto):
+    pendiente = propuesta_pendiente(conexion, chat_id)
+    if pendiente:
+        # La guía no tiene "Rechazar": escribir otra cosa es seguir charlando.
+        agente.invoke(Command(resume=False), _hilo(chat_id), context=contexto)
+        marcar_propuesta(conexion, pendiente["id"], "rechazada")
+    pregunta = {"messages": [HumanMessage(mensaje)]}
+    salida = agente.invoke(pregunta, _hilo(chat_id), context=contexto)
+    if "__interrupt__" not in salida:
+        return {"respuesta": salida["messages"][-1].text}
+    interrupcion = salida["__interrupt__"][0]
+    guardar_propuesta(conexion, interrupcion.id, chat_id, interrupcion.value)
+    propuesta = _propuesta(interrupcion.id, interrupcion.value)
+    return {"respuesta": TEXTO_DE_PROPUESTA, "propuesta": propuesta}
+
+
+def aprobar(agente, conexion, propuesta_id, contexto):
+    propuesta = leer_propuesta(conexion, propuesta_id)
+    if propuesta is None or propuesta["estado"] != "pendiente":
+        raise PropuestaInexistente(propuesta_id)
+    agente.invoke(Command(resume=True), _hilo(propuesta["chat_id"]), context=contexto)
+    marcar_propuesta(conexion, propuesta_id, "aprobada")
+
+
+def leer_conversacion(agente, conexion, chat_id):
+    mensajes = agente.get_state(_hilo(chat_id)).values.get("messages", [])
+    para_la_web = [burbuja for m in mensajes if (burbuja := _burbuja(m))]
+    pendiente = propuesta_pendiente(conexion, chat_id)
+    if pendiente:
+        propuesta = _propuesta(pendiente["id"], pendiente["datos"])
+        para_la_web.append({"autor": "ia", "texto": TEXTO_DE_PROPUESTA, "propuesta": propuesta})
+    return para_la_web
+
+
+def _hilo(chat_id):
+    return {"configurable": {"thread_id": chat_id}}
+
+
+def _burbuja(mensaje):
+    """Solo lo que se dijeron: sin pedidos de herramientas ni sus resultados."""
+    if isinstance(mensaje, HumanMessage):
+        return {"autor": "yo", "texto": mensaje.text}
+    if isinstance(mensaje, AIMessage) and mensaje.text:
+        return {"autor": "ia", "texto": mensaje.text}
+    return None
+
+
+def _propuesta(propuesta_id, datos):
+    texto = f"{datos['que_cambia']} ({datos['fecha']}): {datos['propuesta']}. {datos['motivo']}"
+    return {"id": propuesta_id, "texto": texto}

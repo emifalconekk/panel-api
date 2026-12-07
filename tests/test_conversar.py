@@ -1,0 +1,122 @@
+from datetime import datetime
+
+import pytest
+from langchain_core.messages import AIMessage
+from langgraph.checkpoint.memory import InMemorySaver
+
+from app.chat.conversar import (
+    PropuestaInexistente,
+    aprobar,
+    conversar,
+    leer_conversacion,
+)
+from app.ia.contexto import ContextoAgente
+from app.ia.grafo import construir_grafo
+from app.ia.herramientas import proponer_cambio
+from tests.falsos import ModeloFalso
+
+CAMBIO = {
+    "fecha": "2026-12-09",
+    "que_cambia": "Calidad del miércoles",
+    "propuesta": "6 x 800 m en vez de 5 x 800 m",
+    "motivo": "HRV estable toda la semana",
+}
+
+
+def pide_propuesta():
+    pedido = {"name": "proponer_cambio", "args": CAMBIO, "id": "llamada-1"}
+    return AIMessage(content="", tool_calls=[pedido])
+
+
+def agente_que_responde(*respuestas):
+    modelo = ModeloFalso(messages=iter(respuestas))
+    return construir_grafo(modelo, [proponer_cambio], checkpointer=InMemorySaver())
+
+
+@pytest.fixture
+def contexto(conexion):
+    return ContextoAgente(conexion=conexion, clima=None, ahora=datetime(2026, 12, 7, 10, 0))
+
+
+def estado_de_la_propuesta(conexion, propuesta_id):
+    return conexion.execute(
+        "SELECT estado FROM propuestas WHERE id = %s", (propuesta_id,)
+    ).fetchone()[0]
+
+
+def test_sin_propuesta_devuelve_la_respuesta_del_modelo(conexion, contexto):
+    agente = agente_que_responde(AIMessage("Hoy toca pierna."))
+
+    resultado = conversar(agente, conexion, "general", "¿Qué toca hoy?", contexto)
+
+    assert resultado == {"respuesta": "Hoy toca pierna."}
+
+
+def test_una_propuesta_queda_guardada_y_pendiente(conexion, contexto):
+    agente = agente_que_responde(pide_propuesta())
+
+    resultado = conversar(agente, conexion, "2026-12-09", "¿Puedo apretar?", contexto)
+
+    propuesta = resultado["propuesta"]
+    assert "6 x 800 m en vez de 5 x 800 m" in propuesta["texto"]
+    assert estado_de_la_propuesta(conexion, propuesta["id"]) == "pendiente"
+
+
+def test_aprobar_retoma_el_grafo_y_marca_la_propuesta(conexion, contexto):
+    agente = agente_que_responde(pide_propuesta(), AIMessage("Listo, queda en 6 x 800."))
+    propuesta = conversar(agente, conexion, "2026-12-09", "¿Puedo apretar?", contexto)["propuesta"]
+
+    aprobar(agente, conexion, propuesta["id"], contexto)
+
+    assert estado_de_la_propuesta(conexion, propuesta["id"]) == "aprobada"
+    mensajes = leer_conversacion(agente, conexion, "2026-12-09")
+    assert mensajes[-1] == {"autor": "ia", "texto": "Listo, queda en 6 x 800."}
+
+
+def test_no_se_aprueba_dos_veces_ni_una_que_no_existe(conexion, contexto):
+    agente = agente_que_responde(pide_propuesta(), AIMessage("Listo."))
+    propuesta = conversar(agente, conexion, "2026-12-09", "¿Puedo apretar?", contexto)["propuesta"]
+    aprobar(agente, conexion, propuesta["id"], contexto)
+
+    with pytest.raises(PropuestaInexistente):
+        aprobar(agente, conexion, propuesta["id"], contexto)
+    with pytest.raises(PropuestaInexistente):
+        aprobar(agente, conexion, "no-existe", contexto)
+
+
+def test_escribir_otra_cosa_rechaza_la_propuesta_pendiente(conexion, contexto):
+    agente = agente_que_responde(
+        pide_propuesta(), AIMessage("Ok, la dejamos como está."), AIMessage("Dormiste 7 h.")
+    )
+    propuesta = conversar(agente, conexion, "2026-12-09", "¿Puedo apretar?", contexto)["propuesta"]
+
+    resultado = conversar(agente, conexion, "2026-12-09", "¿Cómo dormí?", contexto)
+
+    assert resultado == {"respuesta": "Dormiste 7 h."}
+    assert estado_de_la_propuesta(conexion, propuesta["id"]) == "rechazada"
+
+
+def test_la_conversacion_muestra_solo_lo_que_se_dijeron(conexion, contexto):
+    agente = agente_que_responde(AIMessage("Hoy toca pierna."))
+    conversar(agente, conexion, "general", "¿Qué toca hoy?", contexto)
+
+    assert leer_conversacion(agente, conexion, "general") == [
+        {"autor": "yo", "texto": "¿Qué toca hoy?"},
+        {"autor": "ia", "texto": "Hoy toca pierna."},
+    ]
+
+
+def test_la_propuesta_pendiente_aparece_al_final_con_su_boton(conexion, contexto):
+    agente = agente_que_responde(pide_propuesta())
+    propuesta = conversar(agente, conexion, "2026-12-09", "¿Puedo apretar?", contexto)["propuesta"]
+
+    mensajes = leer_conversacion(agente, conexion, "2026-12-09")
+
+    assert mensajes[0] == {"autor": "yo", "texto": "¿Puedo apretar?"}
+    assert mensajes[-1]["propuesta"] == propuesta
+
+
+def test_un_chat_sin_mensajes_esta_vacio(conexion):
+    agente = agente_que_responde()
+
+    assert leer_conversacion(agente, conexion, "general") == []
