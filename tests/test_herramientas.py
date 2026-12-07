@@ -1,7 +1,7 @@
 import json
 from datetime import datetime
 
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.graph import START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode
 
@@ -19,8 +19,9 @@ class ClimaSinPronostico:
         return []
 
 
-def ejecutar(herramienta, argumentos, conexion, embeddings=None):
-    """Corre la herramienta como lo hará el agente: dentro de un ToolNode, con el contexto."""
+def ejecutar(herramienta, argumentos, conexion, embeddings=None, mensajes_previos=()):
+    """Corre la herramienta como lo hará el agente: dentro de un ToolNode, con el contexto.
+    `mensajes_previos` simula lo que ya pasó en la conversación."""
     grafo = StateGraph(MessagesState, context_schema=ContextoAgente)
     grafo.add_node("herramientas", ToolNode([herramienta]))
     grafo.add_edge(START, "herramientas")
@@ -32,7 +33,8 @@ def ejecutar(herramienta, argumentos, conexion, embeddings=None):
         embeddings=embeddings,
     )
     salida = grafo.compile().invoke(
-        {"messages": [AIMessage(content="", tool_calls=[pedido])]}, context=contexto
+        {"messages": [*mensajes_previos, AIMessage(content="", tool_calls=[pedido])]},
+        context=contexto,
     )
     return salida["messages"][-1].content
 
@@ -72,20 +74,40 @@ def test_buscar_en_notas_solo_le_pide_la_consulta_al_modelo():
     assert list(buscar_en_notas.tool_call_schema.model_json_schema()["properties"]) == ["consulta"]
 
 
-def test_buscar_en_notas_devuelve_el_fragmento_con_su_seccion(conexion, tmp_path):
-    (tmp_path / "notas.md").write_text(
+def indexar_calor_y_sueno(conexion, carpeta):
+    (carpeta / "notas.md").write_text(
         "## Calor\nLa FC sube con calor.\n\n## Sueño\nDormir 7 h.", encoding="utf-8"
     )
     embeddings = EmbeddingsFalsos(
         {"Calor\nLa FC sube con calor.": vector(1), "bochorno": vector(1)}
     )
-    indexar(conexion, tmp_path, embeddings)
+    indexar(conexion, carpeta, embeddings)
+    return embeddings
+
+
+def test_buscar_en_notas_devuelve_el_fragmento_con_su_seccion(conexion, tmp_path):
+    embeddings = indexar_calor_y_sueno(conexion, tmp_path)
 
     consulta = {"consulta": "bochorno"}
     fragmentos = json.loads(ejecutar(buscar_en_notas, consulta, conexion, embeddings))
 
     assert fragmentos[0] == {
+        "n": 1,
         "documento": "notas.md",
         "titulo": "Calor",
         "texto": "La FC sube con calor.",
     }
+
+
+def test_la_segunda_busqueda_del_turno_sigue_la_numeracion(conexion, tmp_path):
+    embeddings = indexar_calor_y_sueno(conexion, tmp_path)
+    primera_busqueda = [{"n": 1}, {"n": 2}]
+    previos = [
+        HumanMessage("¿Calor y sueño?"),
+        ToolMessage(json.dumps(primera_busqueda), name="buscar_en_notas", tool_call_id="previa"),
+    ]
+
+    consulta = {"consulta": "bochorno"}
+    fragmentos = json.loads(ejecutar(buscar_en_notas, consulta, conexion, embeddings, previos))
+
+    assert [fragmento["n"] for fragmento in fragmentos] == [3, 4]
