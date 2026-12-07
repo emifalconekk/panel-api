@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 
 import psycopg
 from langchain_core.embeddings import Embeddings
@@ -16,3 +16,5 @@ class ContextoAgente:
     ahora: datetime
     # Para buscar_en_notas. Por defecto None: las otras herramientas no lo usan.
     embeddings: Embeddings | None = None
+    # La sesión de la que trata el chat; None en el chat general.
+    sesion: date | None = None
