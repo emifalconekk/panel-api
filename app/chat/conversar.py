@@ -24,7 +24,8 @@ def conversar(agente, conexion, chat_id, mensaje, contexto):
         # La guía no tiene "Rechazar": escribir otra cosa es seguir charlando.
         agente.invoke(Command(resume=False), _al_invocar(chat_id), context=contexto)
         marcar_propuesta(conexion, pendiente["id"], "rechazada")
-    pregunta = {"messages": [HumanMessage(mensaje)]}
+    # El hilo guarda el estado entre preguntas: el límite de herramientas es por pregunta.
+    pregunta = {"messages": [HumanMessage(mensaje)], "llamadas_a_herramientas": 0}
     salida = agente.invoke(pregunta, _al_invocar(chat_id), context=contexto)
     if "__interrupt__" not in salida:
         return {"respuesta": salida["messages"][-1].text}

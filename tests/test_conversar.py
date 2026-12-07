@@ -2,6 +2,7 @@ from datetime import datetime
 
 import pytest
 from langchain_core.messages import AIMessage
+from langchain_core.tools import tool
 from langgraph.checkpoint.memory import InMemorySaver
 
 from app.chat.conversar import (
@@ -164,3 +165,25 @@ def test_si_garmin_falla_la_propuesta_sigue_pendiente_y_la_ia_no_confirma(conexi
     assert estado_de_la_propuesta(conexion, propuesta["id"]) == "pendiente"
     textos = [m["texto"] for m in leer_conversacion(agente, conexion, "2026-12-09")]
     assert "Listo, ya está en tu reloj." not in textos
+
+
+@tool
+def hora() -> str:
+    """Devuelve la hora."""
+    return "10:00"
+
+
+def test_el_limite_de_herramientas_es_por_pregunta_no_por_chat(conexion, contexto):
+    """El chat guarda su estado entre preguntas: el contador no puede arrastrarse."""
+
+    def pide_hora(numero):
+        return AIMessage("", tool_calls=[{"name": "hora", "args": {}, "id": f"llamada-{numero}"}])
+
+    respuestas = [pide_hora(1), AIMessage("Son las 10."), pide_hora(2), AIMessage("Siguen las 10.")]
+    modelo = ModeloFalso(messages=iter(respuestas))
+    agente = construir_grafo(modelo, [hora], limite_de_herramientas=1, checkpointer=InMemorySaver())
+    conversar(agente, conexion, "general", "¿Qué hora es?", contexto)
+
+    segunda = conversar(agente, conexion, "general", "¿Y ahora?", contexto)
+
+    assert segunda == {"respuesta": "Siguen las 10."}
