@@ -1,11 +1,12 @@
 """La evaluación con Ragas, sin Ragas ni Gemini: el set de preguntas y cómo se arma cada muestra."""
 
 import json
+import os
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 from app.ia.citas import fragmentos_leidos
-from app.ia.evaluar import cargar_preguntas, muestra
+from app.ia.evaluar import cargar_preguntas, juez, muestra
 
 CALOR = {"n": 1, "documento": "notas", "titulo": "Calor", "texto": "Agua con sal."}
 SUENO = {"n": 2, "documento": "notas", "titulo": "Sueño", "texto": "Duerme 5 a 6 h."}
@@ -56,3 +57,14 @@ def test_si_no_busco_en_las_notas_la_muestra_no_tiene_fragmentos():
     mensajes = [HumanMessage("¿Cuánto peso en sentadilla?"), AIMessage("Eso es de openGym.")]
 
     assert muestra("No da pesos.", mensajes)["retrieved_contexts"] == []
+
+
+def test_el_juez_pide_las_respuestas_de_a_una(monkeypatch):
+    """Gemini rechaza varios candidatos en una llamada ("Multiple candidates is not enabled")."""
+    monkeypatch.setenv("GOOGLE_API_KEY", "clave-falsa")
+
+    assert juez().bypass_n
+
+
+def test_ragas_no_manda_datos_de_uso():
+    assert os.environ["RAGAS_DO_NOT_TRACK"] == "true"

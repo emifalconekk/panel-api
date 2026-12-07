@@ -5,6 +5,7 @@ Deja la tabla en evaluacion/resultados.csv.
 """
 
 import json
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -25,6 +26,8 @@ from app.ia.contexto import ContextoAgente
 from app.rag.indexar import crear_embeddings
 
 CARPETA = Path(__file__).resolve().parents[2] / "evaluacion"
+# Ragas manda datos de uso a sus servidores si no se le dice que no.
+os.environ["RAGAS_DO_NOT_TRACK"] = "true"
 COLUMNAS_DE_LA_MUESTRA = ["user_input", "response", "retrieved_contexts", "reference"]
 
 
@@ -49,11 +52,19 @@ def _responder(agente, pregunta, contexto, numero):
     return agente.invoke({"messages": [HumanMessage(pregunta)]}, hilo, context=contexto)["messages"]
 
 
+def juez():
+    """Gemini como juez de Ragas.
+
+    bypass_n: Gemini no acepta varios candidatos en una llamada, así que Ragas los pide de a uno.
+    """
+    return LangchainLLMWrapper(crear_modelo(), bypass_n=True)
+
+
 def _puntuar(muestras):
     resultado = evaluate(
         dataset=EvaluationDataset.from_list(muestras),
         metrics=[Faithfulness(), ResponseRelevancy(), LLMContextRecall()],
-        llm=LangchainLLMWrapper(crear_modelo()),
+        llm=juez(),
         embeddings=LangchainEmbeddingsWrapper(crear_embeddings()),
         # De a una llamada: el plan gratis de Gemini limita las llamadas por minuto.
         run_config=RunConfig(max_workers=1, timeout=180),
