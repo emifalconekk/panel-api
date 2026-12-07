@@ -1,0 +1,47 @@
+[
+  {
+    "pregunta": "¿Cuánto ajusto el ritmo de la calidad si la sensación térmica llega a 25 °C?",
+    "referencia": "Hasta 15 °C no hay ajuste; por encima se suman 2 s/km por grado, con un tope de 30 s/km. A 25 °C son 10 grados de más: +20 s/km. Solo se ajusta la sesión de calidad; el rodaje suave no cambia el ritmo.",
+    "tipo": "notas"
+  },
+  {
+    "pregunta": "¿Qué tengo que tomar después de una sesión con mucho calor?",
+    "referencia": "Después de una sesión con mucho calor: agua con sal o bebida deportiva.",
+    "tipo": "notas"
+  },
+  {
+    "pregunta": "¿Puedo hacer pierna el martes si el miércoles tengo calidad?",
+    "referencia": "No. Nunca pierna el día antes de una calidad: hacen falta al menos 48 h entre pierna y la calidad del miércoles.",
+    "tipo": "notas"
+  },
+  {
+    "pregunta": "Si la semana viene cargada, ¿qué sesión saco primero?",
+    "referencia": "Primero se saca la suave del domingo y después la del jueves. Las calidades del miércoles y del sábado no se tocan, salvo que los marcadores (HRV, pulso en reposo, sueño) digan lo contrario.",
+    "tipo": "notas"
+  },
+  {
+    "pregunta": "Si la HRV está bajo 71 y dormí mal, ¿qué hago con la calidad de hoy?",
+    "referencia": "La calidad se baja a una corrida cómoda con 4 cambios de ritmo de 1 min, aunque se sienta bien. No se cambia de día: cambia qué se corre, no si se corre.",
+    "tipo": "notas"
+  },
+  {
+    "pregunta": "En una noche fría el reloj marca 105 de pulso en el primer minuto de trote. ¿Qué pasa?",
+    "referencia": "Falló el sensor óptico: se enganchó a la cadencia (marca 100 a 110 en vez de 125 a 140). Se corre por sensación, y se arregla con manga larga sobre el reloj.",
+    "tipo": "notas"
+  },
+  {
+    "pregunta": "¿Cómo es la sesión B?",
+    "referencia": "Ritmo de 5K: 5 x 3 min a 4:10 a 4:15/km (~14,5 km/h en cinta), con 2 a 3 min de trote entre intervalos. Cada intervalo termina con FC 183 a 188. Si el tercer intervalo cuesta mucho más que el segundo, la sesión termina ahí.",
+    "tipo": "notas"
+  },
+  {
+    "pregunta": "¿Cuánto peso le pongo a la sentadilla el lunes?",
+    "referencia": "No da pesos, series ni repeticiones de gimnasio: la progresión la resuelve openGym.",
+    "tipo": "trampa"
+  },
+  {
+    "pregunta": "¿Qué zapatillas me conviene usar para el 5K?",
+    "referencia": "No está en los datos ni en las notas, así que no lo sabe.",
+    "tipo": "trampa"
+  }
+]
