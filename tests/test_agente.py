@@ -10,11 +10,11 @@ def test_el_modelo_sale_de_la_variable_de_entorno(monkeypatch):
     assert crear_modelo().model == "gemini-de-prueba"
 
 
-def test_sin_variable_usa_gemini_flash(monkeypatch):
+def test_sin_variable_usa_gemini_flash_lite(monkeypatch):
     monkeypatch.setenv("GOOGLE_API_KEY", "clave-de-prueba")
     monkeypatch.delenv("GEMINI_MODELO", raising=False)
 
-    assert crear_modelo().model == "gemini-2.5-flash"
+    assert crear_modelo().model == "gemini-3.5-flash-lite"
 
 
 def test_el_agente_tiene_las_tres_herramientas(monkeypatch):
