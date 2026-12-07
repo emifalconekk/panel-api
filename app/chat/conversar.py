@@ -10,8 +10,6 @@ from app.datos.repositorio import (
     propuesta_pendiente,
 )
 
-TEXTO_DE_PROPUESTA = "Te propongo un cambio. Si te parece bien, aprobalo."
-
 
 class PropuestaInexistente(Exception):
     pass
@@ -30,7 +28,7 @@ def conversar(agente, conexion, chat_id, mensaje, contexto):
     interrupcion = salida["__interrupt__"][0]
     guardar_propuesta(conexion, interrupcion.id, chat_id, interrupcion.value)
     propuesta = _propuesta(interrupcion.id, interrupcion.value)
-    return {"respuesta": TEXTO_DE_PROPUESTA, "propuesta": propuesta}
+    return {"respuesta": _texto_de_propuesta(propuesta), "propuesta": propuesta}
 
 
 def aprobar(agente, conexion, propuesta_id, contexto):
@@ -47,7 +45,8 @@ def leer_conversacion(agente, conexion, chat_id):
     pendiente = propuesta_pendiente(conexion, chat_id)
     if pendiente:
         propuesta = _propuesta(pendiente["id"], pendiente["datos"])
-        para_la_web.append({"autor": "ia", "texto": TEXTO_DE_PROPUESTA, "propuesta": propuesta})
+        burbuja = {"autor": "ia", "texto": _texto_de_propuesta(propuesta), "propuesta": propuesta}
+        para_la_web.append(burbuja)
     return para_la_web
 
 
@@ -67,3 +66,8 @@ def _burbuja(mensaje):
 def _propuesta(propuesta_id, datos):
     texto = f"{datos['que_cambia']} ({datos['fecha']}): {datos['propuesta']}. {datos['motivo']}"
     return {"id": propuesta_id, "texto": texto}
+
+
+def _texto_de_propuesta(propuesta):
+    # La web muestra el texto del mensaje: ahí tiene que estar qué se aprueba.
+    return f"Te propongo un cambio. {propuesta['texto']} Si te parece bien, aprobalo."

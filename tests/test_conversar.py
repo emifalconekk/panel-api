@@ -120,3 +120,21 @@ def test_un_chat_sin_mensajes_esta_vacio(conexion):
     agente = agente_que_responde()
 
     assert leer_conversacion(agente, conexion, "general") == []
+
+
+def test_el_mensaje_de_la_ia_dice_que_propone(conexion, contexto):
+    """La web muestra el texto del mensaje: ahí tiene que estar qué se aprueba."""
+    agente = agente_que_responde(pide_propuesta())
+
+    resultado = conversar(agente, conexion, "2026-12-09", "¿Puedo apretar?", contexto)
+
+    assert resultado["propuesta"]["texto"] in resultado["respuesta"]
+
+
+def test_al_volver_al_chat_la_propuesta_sigue_diciendo_que_propone(conexion, contexto):
+    agente = agente_que_responde(pide_propuesta())
+    propuesta = conversar(agente, conexion, "2026-12-09", "¿Puedo apretar?", contexto)["propuesta"]
+
+    ultimo = leer_conversacion(agente, conexion, "2026-12-09")[-1]
+
+    assert propuesta["texto"] in ultimo["texto"]
