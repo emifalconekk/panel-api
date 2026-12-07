@@ -6,6 +6,8 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
     "httpx>=0.29.0",
+    "langchain-google-genai>=4.5.4",
+    "langgraph>=1.2.25",
     "psycopg[binary]>=3.3.9",
     "uvicorn>=0.30",
 ]

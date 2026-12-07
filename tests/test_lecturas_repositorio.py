@@ -4,6 +4,7 @@ from app.datos.repositorio import (
     guardar_actividad,
     guardar_metricas,
     km_corridos_por_dia,
+    leer_actividades,
     leer_metricas,
 )
 from tests.filas import DIA, actividad, metricas
@@ -51,3 +52,18 @@ def test_distancia_nula_suma_cero(conexion):
     guardar_actividad(conexion, actividad(1, DIA, km=None))
 
     assert km_corridos_por_dia(conexion, DIA, DIA) == {DIA: 0}
+
+
+def test_lee_solo_las_actividades_del_dia_sin_el_crudo(conexion):
+    guardar_actividad(conexion, actividad(1, DIA, km=7.0))
+    guardar_actividad(conexion, actividad(2, date(2026, 12, 3), km=4.0))
+
+    actividades = leer_actividades(conexion, DIA)
+
+    assert len(actividades) == 1
+    assert actividades[0]["distancia_km"] == 7.0
+    assert "crudo" not in actividades[0]
+
+
+def test_dia_sin_actividades_devuelve_lista_vacia(conexion):
+    assert leer_actividades(conexion, DIA) == []

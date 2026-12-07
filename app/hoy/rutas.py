@@ -1,13 +1,12 @@
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Annotated
 
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.clima.cliente import ClimaOpenMeteo, ErrorClima
+from app.clima.cliente import ClimaOpenMeteo
 from app.config import url_postgres, zona_por_defecto
-from app.datos.repositorio import km_corridos_por_dia, leer_metricas
-from app.hoy.armar import armar_hoy
+from app.hoy.calcular import calcular_hoy
 
 router = APIRouter()
 
@@ -34,25 +33,10 @@ def hoy(
     lat: Annotated[float | None, Query(ge=-90, le=90)] = None,
     lon: Annotated[float | None, Query(ge=-180, le=180)] = None,
 ):
-    latitud, longitud = _coordenadas(lat, lon)
-    fecha = ahora.date()
-    lunes = fecha - timedelta(days=fecha.weekday())
-    return armar_hoy(
-        ahora=ahora,
-        metricas=leer_metricas(conexion, fecha),
-        km_por_dia=km_corridos_por_dia(conexion, lunes, fecha),
-        horas_clima=_horas_de_clima(clima, latitud, longitud),
-    )
+    return calcular_hoy(conexion, clima, ahora, *_coordenadas(lat, lon))
 
 
 def _coordenadas(lat, lon):
     if (lat is None) != (lon is None):
         raise HTTPException(status_code=422, detail="lat y lon van juntas o ninguna")
     return zona_por_defecto() if lat is None else (lat, lon)
-
-
-def _horas_de_clima(clima, latitud, longitud):
-    try:
-        return clima.pronostico_por_hora(latitud, longitud)
-    except ErrorClima:
-        return None
