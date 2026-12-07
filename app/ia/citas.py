@@ -9,13 +9,18 @@ CITA = re.compile(r"\s*\[(\d+)\]")
 
 def fragmentos_del_turno(mensajes):
     """Cuántos fragmentos trajo buscar_en_notas desde la última pregunta de Emilio."""
-    total = 0
+    return len(fragmentos_leidos(mensajes))
+
+
+def fragmentos_leidos(mensajes):
+    """Los fragmentos que trajo buscar_en_notas desde la última pregunta, en orden."""
+    leidos = []
     for mensaje in reversed(mensajes):
         if isinstance(mensaje, HumanMessage):
             break
         if _es_busqueda_exitosa(mensaje):
-            total += len(json.loads(mensaje.content))
-    return total
+            leidos = json.loads(mensaje.content) + leidos
+    return leidos
 
 
 def _es_busqueda_exitosa(mensaje):
