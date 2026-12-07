@@ -1,0 +1,48 @@
+from langchain_core.messages import AIMessage, SystemMessage
+from langgraph.graph import END, START, MessagesState, StateGraph
+from langgraph.prebuilt import ToolNode
+
+from app.ia.contexto import ContextoAgente
+
+PROMPT = "Sos mi asistente de Actividades, explicás con datos, no inventás números"
+TEXTO_SIN_RESPUESTA = "No puedo responder esa solicitud"
+
+
+class EstadoAgente(MessagesState):
+    llamadas_a_herramientas: int
+
+
+def construir_grafo(modelo, herramientas, limite_de_herramientas=4):
+    modelo_con_herramientas = modelo.bind_tools(herramientas)
+
+    def llamar_al_modelo(estado: EstadoAgente):
+        mensajes = [SystemMessage(PROMPT)] + estado["messages"]
+        return {"messages": [modelo_con_herramientas.invoke(mensajes)]}
+
+    def contar(estado: EstadoAgente):
+        return {
+            "llamadas_a_herramientas": estado.get("llamadas_a_herramientas", 0)
+            + len(estado["messages"][-1].tool_calls)
+        }
+
+    def sin_respuesta(estado: EstadoAgente):
+        return {"messages": [AIMessage(TEXTO_SIN_RESPUESTA)]}
+
+    def hacia_donde_sigo(estado: EstadoAgente):
+        if estado["messages"][-1].tool_calls:
+            if estado.get("llamadas_a_herramientas", 0) >= limite_de_herramientas:
+                return "sin_respuesta"
+            return "contar"
+        return END
+
+    grafo = StateGraph(EstadoAgente, context_schema=ContextoAgente)
+    grafo.add_node("modelo", llamar_al_modelo)
+    grafo.add_node("herramientas", ToolNode(herramientas))
+    grafo.add_node("contar", contar)
+    grafo.add_node("sin_respuesta", sin_respuesta)
+    grafo.add_edge("contar", "herramientas")
+    grafo.add_edge("sin_respuesta", END)
+    grafo.add_edge(START, "modelo")
+    grafo.add_conditional_edges("modelo", hacia_donde_sigo, ["sin_respuesta", "contar", END])
+    grafo.add_edge("herramientas", "modelo")
+    return grafo.compile()
