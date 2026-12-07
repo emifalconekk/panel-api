@@ -3,6 +3,7 @@ from datetime import date
 
 from langchain_core.tools import tool
 from langgraph.prebuilt import ToolRuntime
+from langgraph.types import interrupt
 
 from app.config import zona_por_defecto
 from app.datos.repositorio import leer_actividades
@@ -38,3 +39,24 @@ def actividad(fecha: str, runtime: ToolRuntime[ContextoAgente]) -> str:
 def _como_json(datos):
     # default=str: fechas y horas de la base no son serializables tal cual.
     return json.dumps(datos, ensure_ascii=False, default=str)
+
+
+@tool
+def proponer_cambio(fecha: str, que_cambia: str, propuesta: str, motivo: str) -> str:
+    """Propone hacer un cambio al entrenamiento. No lo cambia hasta que el usuario lo
+    apruebe. Usala cuando quieras subir la carga o cambiar una sesión.
+
+    Args:
+        fecha: fecha del entrenamiento, en formato AAAA-MM-DD.
+        que_cambia: Los cambios del entrenamiento
+        propuesta: Nuevo entrenamiento
+        motivo: por que conviene cambiar el entrenamiento
+    """
+
+    aprobado = interrupt(
+        {"fecha": fecha, "que_cambia": que_cambia, "propuesta": propuesta, "motivo": motivo}
+    )
+
+    if aprobado:
+        return f"El usuario aprobó cambiar el entrenamiento del dia '{fecha}' por '{propuesta}'"
+    return f"El usuario rechazó cambiar el entrenamiento del dia '{fecha}' por '{propuesta}'"

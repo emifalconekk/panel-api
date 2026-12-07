@@ -2,19 +2,12 @@
 
 from datetime import datetime
 
-from app.ia.grafo import TEXTO_SIN_RESPUESTA, construir_grafo
-from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.tools import tool
 
 from app.ia.contexto import ContextoAgente
-
-
-class ModeloFalso(GenericFakeChatModel):
-    """Devuelve en orden las respuestas que le damos. bind_tools no cambia nada."""
-
-    def bind_tools(self, herramientas, **kwargs):
-        return self
+from app.ia.grafo import TEXTO_SIN_RESPUESTA, construir_grafo
+from tests.falsos import ModeloFalso
 
 
 @tool

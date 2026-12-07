@@ -12,7 +12,7 @@ class EstadoAgente(MessagesState):
     llamadas_a_herramientas: int
 
 
-def construir_grafo(modelo, herramientas, limite_de_herramientas=4):
+def construir_grafo(modelo, herramientas, limite_de_herramientas=4, checkpointer=None):
     modelo_con_herramientas = modelo.bind_tools(herramientas)
 
     def llamar_al_modelo(estado: EstadoAgente):
@@ -45,4 +45,4 @@ def construir_grafo(modelo, herramientas, limite_de_herramientas=4):
     grafo.add_edge(START, "modelo")
     grafo.add_conditional_edges("modelo", hacia_donde_sigo, ["sin_respuesta", "contar", END])
     grafo.add_edge("herramientas", "modelo")
-    return grafo.compile()
+    return grafo.compile(checkpointer)
