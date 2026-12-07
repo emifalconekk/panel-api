@@ -9,6 +9,7 @@ from app.config import zona_por_defecto
 from app.datos.repositorio import leer_actividades
 from app.hoy.calcular import calcular_hoy
 from app.ia.contexto import ContextoAgente
+from app.rag.buscar import buscar_fragmentos
 
 
 @tool
@@ -34,6 +35,24 @@ def actividad(fecha: str, runtime: ToolRuntime[ContextoAgente]) -> str:
     except ValueError:
         return f"Fecha inválida: '{fecha}'. Usá el formato AAAA-MM-DD."
     return _como_json(leer_actividades(runtime.context.conexion, dia))
+
+
+@tool
+def buscar_en_notas(consulta: str, runtime: ToolRuntime[ContextoAgente]) -> str:
+    """Busca en las notas de entrenamiento de Emilio y en las reglas del panel: objetivo y
+    marcas, semana tipo, sesiones de calidad, calor, sueño y marcadores, gimnasio y running,
+    señales de carga, fallas del sensor y cómo hablarle. Usala antes de recomendar algo que
+    dependa de cómo entrena él. Devuelve los fragmentos con su documento y su sección: citala.
+
+    Args:
+        consulta: qué buscar, en palabras simples (por ejemplo, "correr con calor").
+    """
+    contexto = runtime.context
+    vector = contexto.embeddings.embed_query(consulta)
+    fragmentos = buscar_fragmentos(contexto.conexion, consulta, vector)
+    # El puntaje de RRF solo sirve para ordenar: el modelo no lo necesita.
+    sin_puntaje = [{c: f[c] for c in ("documento", "titulo", "texto")} for f in fragmentos]
+    return _como_json(sin_puntaje)
 
 
 def _como_json(datos):
@@ -62,4 +81,4 @@ def proponer_cambio(fecha: str, que_cambia: str, propuesta: str, motivo: str) ->
     return f"El usuario rechazó cambiar el entrenamiento del día '{fecha}' por '{propuesta}'"
 
 
-HERRAMIENTAS = [datos_de_hoy, actividad, proponer_cambio]
+HERRAMIENTAS = [datos_de_hoy, actividad, buscar_en_notas, proponer_cambio]

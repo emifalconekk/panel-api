@@ -31,3 +31,21 @@ CREATE TABLE IF NOT EXISTS actividades (
 );
 
 CREATE INDEX IF NOT EXISTS actividades_fecha ON actividades (fecha);
+
+-- En public y no en el schema de turno: así los tests (un schema por test) la comparten.
+CREATE EXTENSION IF NOT EXISTS vector SCHEMA public;
+
+CREATE TABLE IF NOT EXISTS fragmentos (
+    id serial PRIMARY KEY,
+    documento text NOT NULL,
+    titulo text NOT NULL,
+    texto text NOT NULL,
+    embedding vector(768) NOT NULL,
+    busqueda tsvector GENERATED ALWAYS AS (
+        to_tsvector('spanish', titulo || ' ' || texto)
+    ) STORED
+);
+
+CREATE INDEX IF NOT EXISTS fragmentos_embedding ON fragmentos
+    USING hnsw (embedding vector_cosine_ops);
+CREATE INDEX IF NOT EXISTS fragmentos_busqueda ON fragmentos USING gin (busqueda);

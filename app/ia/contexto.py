@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 import psycopg
+from langchain_core.embeddings import Embeddings
 
 from app.clima.cliente import ClimaOpenMeteo
 
@@ -13,3 +14,5 @@ class ContextoAgente:
     conexion: psycopg.Connection
     clima: ClimaOpenMeteo
     ahora: datetime
+    # Para buscar_en_notas. Por defecto None: las otras herramientas no lo usan.
+    embeddings: Embeddings | None = None

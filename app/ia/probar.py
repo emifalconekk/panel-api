@@ -15,6 +15,7 @@ from app.clima.cliente import ClimaOpenMeteo
 from app.config import url_postgres
 from app.ia.agente import crear_agente
 from app.ia.contexto import ContextoAgente
+from app.rag.indexar import crear_embeddings
 
 HILO = {"configurable": {"thread_id": "prueba-en-terminal"}}
 
@@ -33,7 +34,12 @@ def mostrar(mensajes):
 def preguntar(pregunta):
     agente = crear_agente(checkpointer=InMemorySaver())
     with psycopg.connect(url_postgres(), autocommit=True) as conexion:
-        contexto = ContextoAgente(conexion=conexion, clima=ClimaOpenMeteo(), ahora=datetime.now())
+        contexto = ContextoAgente(
+            conexion=conexion,
+            clima=ClimaOpenMeteo(),
+            ahora=datetime.now(),
+            embeddings=crear_embeddings(),
+        )
         salida = agente.invoke({"messages": [("user", pregunta)]}, HILO, context=contexto)
         vistos = 1
         while "__interrupt__" in salida:

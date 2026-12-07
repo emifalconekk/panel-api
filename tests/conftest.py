@@ -17,7 +17,8 @@ def conexion():
     schema = f"test_{uuid.uuid4().hex}"
     with psycopg.connect(url, autocommit=True) as conexion:
         conexion.execute(f"CREATE SCHEMA {schema}")
-        conexion.execute(f"SET search_path TO {schema}")
+        # public al final: ahí vive pgvector (el tipo vector y sus operadores).
+        conexion.execute(f"SET search_path TO {schema}, public")
         crear_tablas(conexion)
         yield conexion
         conexion.execute(f"DROP SCHEMA {schema} CASCADE")
