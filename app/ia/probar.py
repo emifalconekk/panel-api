@@ -1,0 +1,49 @@
+"""Le hace una pregunta al agente con Gemini y los datos reales, desde la terminal.
+
+Uso: uv run --env-file .env python -m app.ia.probar "¿Cómo entreno hoy?"
+"""
+
+import sys
+from datetime import datetime
+
+import psycopg
+from langchain_core.messages import AIMessage, ToolMessage
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import Command
+
+from app.clima.cliente import ClimaOpenMeteo
+from app.config import url_postgres
+from app.ia.agente import crear_agente
+from app.ia.contexto import ContextoAgente
+
+HILO = {"configurable": {"thread_id": "prueba-en-terminal"}}
+
+
+def mostrar(mensajes):
+    for mensaje in mensajes:
+        if isinstance(mensaje, AIMessage) and mensaje.tool_calls:
+            for pedido in mensaje.tool_calls:
+                print(f"→ usa {pedido['name']}({pedido['args']})")
+        elif isinstance(mensaje, ToolMessage):
+            print(f"← {mensaje.name} devolvió {len(mensaje.content)} caracteres")
+        elif isinstance(mensaje, AIMessage):
+            print(f"\nIA: {mensaje.text}")
+
+
+def preguntar(pregunta):
+    agente = crear_agente(checkpointer=InMemorySaver())
+    with psycopg.connect(url_postgres(), autocommit=True) as conexion:
+        contexto = ContextoAgente(conexion=conexion, clima=ClimaOpenMeteo(), ahora=datetime.now())
+        salida = agente.invoke({"messages": [("user", pregunta)]}, HILO, context=contexto)
+        vistos = 1
+        while "__interrupt__" in salida:
+            mostrar(salida["messages"][vistos:])
+            vistos = len(salida["messages"])
+            print(f"\nPropuesta: {salida['__interrupt__'][0].value}")
+            aprobado = input("¿Aprobás? (s/n): ").strip().lower() == "s"
+            salida = agente.invoke(Command(resume=aprobado), HILO, context=contexto)
+        mostrar(salida["messages"][vistos:])
+
+
+if __name__ == "__main__":
+    preguntar(sys.argv[1] if len(sys.argv) > 1 else "¿Cómo entreno hoy?")

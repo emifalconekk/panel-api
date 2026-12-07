@@ -6,7 +6,7 @@ Uso: uv run python -m app.ia.ver_grafo
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 
 from app.ia.grafo import construir_grafo
-from app.ia.herramientas import actividad, datos_de_hoy
+from app.ia.herramientas import HERRAMIENTAS
 
 
 class _ModeloParaDibujar(GenericFakeChatModel):
@@ -17,5 +17,5 @@ class _ModeloParaDibujar(GenericFakeChatModel):
 
 if __name__ == "__main__":
     modelo = _ModeloParaDibujar(messages=iter([]))
-    grafo = construir_grafo(modelo, [datos_de_hoy, actividad])
+    grafo = construir_grafo(modelo, HERRAMIENTAS)
     print(grafo.get_graph().draw_mermaid())
