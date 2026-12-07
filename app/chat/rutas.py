@@ -79,7 +79,7 @@ def enviar(
         raise HTTPException(503, "La IA no está disponible ahora") from error
 
 
-@router.post("/propuestas/{propuesta_id}/aprobar", status_code=204)
+@router.post("/propuestas/{propuesta_id}/aprobar")
 def aprobar_propuesta(
     propuesta_id: str,
     agente: Agente,
@@ -95,6 +95,7 @@ def aprobar_propuesta(
         raise HTTPException(404, "No hay una propuesta pendiente con ese id") from error
     except IA_NO_DISPONIBLE as error:
         raise HTTPException(503, "La IA no está disponible ahora") from error
+    return {"id": propuesta_id, "estado": "aprobada"}
 
 
 def _o_404(funcion, chat_id, *resto):

@@ -85,10 +85,13 @@ def test_propone_y_se_aprueba(conexion):
     agente = agente_que_responde(AIMessage("", tool_calls=[pedido]), AIMessage("Hecho."))
     cliente = cliente_con(conexion, agente)
 
-    respuesta = cliente.post("/chats/2026-12-09", json={"mensaje": "¿Aprieto?"}).json()
-    aprobada = cliente.post(f"/propuestas/{respuesta['propuesta']['id']}/aprobar")
+    propuesta_id = cliente.post("/chats/2026-12-09", json={"mensaje": "¿Aprieto?"}).json()[
+        "propuesta"
+    ]["id"]
+    aprobada = cliente.post(f"/propuestas/{propuesta_id}/aprobar")
 
-    assert aprobada.status_code == 204
+    # JSON y no 204 vacío: la web lee el cuerpo de todas las respuestas.
+    assert aprobada.json() == {"id": propuesta_id, "estado": "aprobada"}
     assert cliente.get("/chats/2026-12-09").json()["mensajes"][-1]["texto"] == "Hecho."
 
 
