@@ -6,6 +6,7 @@ Deja la tabla en evaluacion/resultados.csv.
 
 import json
 import os
+import warnings
 from datetime import datetime
 from pathlib import Path
 
@@ -15,7 +16,6 @@ from langgraph.checkpoint.memory import InMemorySaver
 from ragas import EvaluationDataset, evaluate
 from ragas.embeddings import LangchainEmbeddingsWrapper
 from ragas.llms import LangchainLLMWrapper
-from ragas.metrics import Faithfulness, LLMContextRecall, ResponseRelevancy
 from ragas.run_config import RunConfig
 
 from app.clima.cliente import ClimaOpenMeteo
@@ -60,10 +60,18 @@ def juez():
     return LangchainLLMWrapper(crear_modelo(), bypass_n=True)
 
 
+def _metricas():
+    # Las métricas nuevas de Ragas piden otro cliente de Gemini; estas avisan que son viejas.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", DeprecationWarning)
+        from ragas.metrics import Faithfulness, LLMContextRecall, ResponseRelevancy
+    return [Faithfulness(), ResponseRelevancy(), LLMContextRecall()]
+
+
 def _puntuar(muestras):
     resultado = evaluate(
         dataset=EvaluationDataset.from_list(muestras),
-        metrics=[Faithfulness(), ResponseRelevancy(), LLMContextRecall()],
+        metrics=_metricas(),
         llm=juez(),
         embeddings=LangchainEmbeddingsWrapper(crear_embeddings()),
         # De a una llamada: el plan gratis de Gemini limita las llamadas por minuto.
