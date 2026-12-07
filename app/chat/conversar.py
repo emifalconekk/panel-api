@@ -10,6 +10,8 @@ from app.datos.repositorio import (
     propuesta_pendiente,
 )
 from app.ia.trazas import configuracion_de_trazas
+from app.reloj.mandar import mandar_al_reloj
+from app.reloj.sesion import describir
 
 
 class PropuestaInexistente(Exception):
@@ -32,10 +34,12 @@ def conversar(agente, conexion, chat_id, mensaje, contexto):
     return {"respuesta": _texto_de_propuesta(propuesta), "propuesta": propuesta}
 
 
-def aprobar(agente, conexion, propuesta_id, contexto):
+def aprobar(agente, conexion, propuesta_id, contexto, reloj):
     propuesta = leer_propuesta(conexion, propuesta_id)
     if propuesta is None or propuesta["estado"] != "pendiente":
         raise PropuestaInexistente(propuesta_id)
+    # Primero el reloj: si Garmin falla, la propuesta sigue pendiente y la IA no confirma nada.
+    mandar_al_reloj(reloj, propuesta["datos"])
     agente.invoke(Command(resume=True), _al_invocar(propuesta["chat_id"]), context=contexto)
     marcar_propuesta(conexion, propuesta_id, "aprobada")
 
@@ -69,8 +73,8 @@ def _burbuja(mensaje):
     return None
 
 
-def _propuesta(propuesta_id, datos):
-    texto = f"{datos['que_cambia']} ({datos['fecha']}): {datos['propuesta']}. {datos['motivo']}"
+def _propuesta(propuesta_id, sesion):
+    texto = f"{sesion['fecha']}: {describir(sesion)}. {sesion['motivo']}"
     return {"id": propuesta_id, "texto": texto}
 
 

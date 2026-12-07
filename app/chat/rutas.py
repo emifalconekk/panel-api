@@ -1,3 +1,4 @@
+import os
 from datetime import datetime
 from functools import cache
 from typing import Annotated
@@ -14,6 +15,7 @@ from app.chat.chats import ChatInexistente, fecha_del_chat, listar_chats, modo_d
 from app.chat.conversar import PropuestaInexistente, aprobar, conversar, leer_conversacion
 from app.clima.cliente import ClimaOpenMeteo
 from app.config import url_postgres
+from app.garmin.cliente import ClienteGarmin, ErrorGarmin
 from app.hoy.rutas import obtener_ahora, obtener_clima, obtener_conexion
 from app.ia.agente import crear_agente
 from app.ia.contexto import ContextoAgente
@@ -41,6 +43,10 @@ def obtener_agente():
 
 def obtener_embeddings():
     return crear_embeddings()
+
+
+def obtener_reloj():
+    return ClienteGarmin(os.environ["GARMIN_WORKER_URL"], os.environ["GARMIN_WORKER_KEY"])
 
 
 Agente = Annotated[object, Depends(obtener_agente)]
@@ -87,12 +93,15 @@ def aprobar_propuesta(
     clima: Clima,
     ahora: Ahora,
     embeddings=Depends(obtener_embeddings),
+    reloj=Depends(obtener_reloj),
 ):
     contexto = ContextoAgente(conexion, clima, ahora, embeddings)
     try:
-        aprobar(agente, conexion, propuesta_id, contexto)
+        aprobar(agente, conexion, propuesta_id, contexto, reloj)
     except PropuestaInexistente as error:
         raise HTTPException(404, "No hay una propuesta pendiente con ese id") from error
+    except ErrorGarmin as error:
+        raise HTTPException(502, f"No se pudo mandar al reloj: {error}") from error
     except IA_NO_DISPONIBLE as error:
         raise HTTPException(503, "La IA no está disponible ahora") from error
     return {"id": propuesta_id, "estado": "aprobada"}

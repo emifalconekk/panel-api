@@ -1,5 +1,6 @@
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 
+from app.garmin.cliente import ErrorGarmin
 from app.rag.indexar import DIMENSIONES
 
 
@@ -35,3 +36,17 @@ class ModeloFalso(GenericFakeChatModel):
     def invoke(self, mensajes, *args, **kwargs):
         self.recibidos.append(mensajes)
         return super().invoke(mensajes, *args, **kwargs)
+
+
+class RelojFalso:
+    """El Worker de Garmin en memoria: anota qué se le pide; con caido=True, falla."""
+
+    def __init__(self, caido=False):
+        self.caido = caido
+        self.pedidos = []
+
+    def llamar(self, herramienta, argumentos):
+        if self.caido:
+            raise ErrorGarmin("Garmin no responde")
+        self.pedidos.append(herramienta)
+        return {"workoutId": 1}

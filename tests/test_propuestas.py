@@ -13,8 +13,10 @@ from tests.falsos import ModeloFalso
 
 CAMBIO = {
     "fecha": "2026-12-09",
-    "que_cambia": "Calidad del miércoles",
-    "propuesta": "6 x 800 m en vez de 5 x 800 m",
+    "tipo": "series",
+    "repeticiones": 6,
+    "metros": 800,
+    "ritmo": "3:50",
     "motivo": "HRV estable y Body Battery alto toda la semana",
 }
 HILO = {"configurable": {"thread_id": "chat-de-prueba"}}
@@ -41,7 +43,8 @@ def decidir(grafo, aprobado):
 
 def test_el_modelo_completa_una_propuesta_estructurada():
     campos = proponer_cambio.tool_call_schema.model_json_schema()["properties"]
-    assert set(campos) == set(CAMBIO)
+    # 2.8: campos en vez de texto libre, para poder armar el workout de Garmin.
+    assert set(campos) == {"fecha", "tipo", "km", "repeticiones", "metros", "ritmo", "motivo"}
 
 
 def test_proponer_pausa_el_grafo_con_la_propuesta():
@@ -58,6 +61,8 @@ def test_al_aprobar_el_modelo_se_entera():
     [resultado] = decidir(grafo, aprobado=True)
 
     assert "aprobó" in resultado
+    # 2.8: aprobar solo retoma el grafo después de mandar la sesión al reloj.
+    assert "reloj" in resultado
 
 
 def test_al_rechazar_el_modelo_se_entera():
@@ -93,3 +98,10 @@ def test_una_fecha_invalida_le_explica_el_formato_al_modelo():
 
     [resultado] = resultados_sin_pausa(salida)
     assert "AAAA-MM-DD" in resultado
+
+
+def test_una_sesion_incompleta_le_explica_al_modelo_que_falta():
+    salida = proponer(armar_grafo({**CAMBIO, "metros": None}))
+
+    [resultado] = resultados_sin_pausa(salida)
+    assert "metros" in resultado
