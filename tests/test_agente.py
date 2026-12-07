@@ -17,10 +17,10 @@ def test_sin_variable_usa_gemini_flash_lite(monkeypatch):
     assert crear_modelo().model == "gemini-3.5-flash-lite"
 
 
-def test_el_agente_tiene_las_tres_herramientas(monkeypatch):
+def test_el_agente_tiene_las_cuatro_herramientas(monkeypatch):
     monkeypatch.setenv("GOOGLE_API_KEY", "clave-de-prueba")
 
     agente = crear_agente(checkpointer=InMemorySaver())
 
     herramientas = agente.get_graph().nodes["herramientas"].data.tools_by_name
-    assert set(herramientas) == {"datos_de_hoy", "actividad", "proponer_cambio"}
+    assert set(herramientas) == {"datos_de_hoy", "actividad", "buscar_en_notas", "proponer_cambio"}

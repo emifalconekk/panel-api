@@ -7,7 +7,9 @@ from langgraph.prebuilt import ToolNode
 
 from app.datos.repositorio import guardar_actividad, guardar_metricas
 from app.ia.contexto import ContextoAgente
-from app.ia.herramientas import actividad, datos_de_hoy
+from app.ia.herramientas import actividad, buscar_en_notas, datos_de_hoy
+from app.rag.indexar import indexar
+from tests.falsos import EmbeddingsFalsos, vector
 from tests.filas import DIA, metricas
 from tests.filas import actividad as fila_actividad
 
@@ -17,14 +19,17 @@ class ClimaSinPronostico:
         return []
 
 
-def ejecutar(herramienta, argumentos, conexion):
+def ejecutar(herramienta, argumentos, conexion, embeddings=None):
     """Corre la herramienta como lo hará el agente: dentro de un ToolNode, con el contexto."""
     grafo = StateGraph(MessagesState, context_schema=ContextoAgente)
     grafo.add_node("herramientas", ToolNode([herramienta]))
     grafo.add_edge(START, "herramientas")
     pedido = {"name": herramienta.name, "args": argumentos, "id": "llamada-1"}
     contexto = ContextoAgente(
-        conexion=conexion, clima=ClimaSinPronostico(), ahora=datetime(2026, 12, 4, 10, 0)
+        conexion=conexion,
+        clima=ClimaSinPronostico(),
+        ahora=datetime(2026, 12, 4, 10, 0),
+        embeddings=embeddings,
     )
     salida = grafo.compile().invoke(
         {"messages": [AIMessage(content="", tool_calls=[pedido])]}, context=contexto
@@ -61,3 +66,26 @@ def test_datos_de_hoy_trae_el_veredicto_ya_calculado(conexion):
 
     assert hoy["fecha"] == "2026-12-04"
     assert {"nivel", "titulo", "razon"} <= set(hoy["veredicto"])
+
+
+def test_buscar_en_notas_solo_le_pide_la_consulta_al_modelo():
+    assert list(buscar_en_notas.tool_call_schema.model_json_schema()["properties"]) == ["consulta"]
+
+
+def test_buscar_en_notas_devuelve_el_fragmento_con_su_seccion(conexion, tmp_path):
+    (tmp_path / "notas.md").write_text(
+        "## Calor\nLa FC sube con calor.\n\n## Sueño\nDormir 7 h.", encoding="utf-8"
+    )
+    embeddings = EmbeddingsFalsos(
+        {"Calor\nLa FC sube con calor.": vector(1), "bochorno": vector(1)}
+    )
+    indexar(conexion, tmp_path, embeddings)
+
+    consulta = {"consulta": "bochorno"}
+    fragmentos = json.loads(ejecutar(buscar_en_notas, consulta, conexion, embeddings))
+
+    assert fragmentos[0] == {
+        "documento": "notas.md",
+        "titulo": "Calor",
+        "texto": "La FC sube con calor.",
+    }
